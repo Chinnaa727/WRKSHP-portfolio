@@ -93,7 +93,7 @@ function cardBase(ctx, W, H, img) {
   }
   ctx.fillStyle = '#007ba7'; ctx.fillRect(0, 0, W, 10);
 }
-function txt(ctx, s, x, y, { size = 40, weight = 500, color = '#fff', align = 'left', font = FONT_MONO, spacing = 0 } = {}) {
+function txt(ctx, s, x, y, { size = 40, weight = 500, color = '#dcdcdc', align = 'left', font = FONT_MONO, spacing = 0 } = {}) {
   ctx.font = `${weight} ${size}px ${font}`;
   ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
   if ('letterSpacing' in ctx) ctx.letterSpacing = `${spacing}px`;
@@ -130,7 +130,7 @@ async function renderRideCard(canvas, ride, vehicle, img) {
   txt(ctx, APP, 80, 110, { size: 34, weight: 700, spacing: 10 });
   txt(ctx, L.fmtDate(ride.startedAt), W - 80, 110, { size: 28, color: '#8c9aa3', align: 'right', spacing: 3 });
   drawRoute(ctx, ride.points, { x: 60, y: 170, w: 960, h: 600 });
-  txt(ctx, L.fmtDist(ride.distanceM, u), 80, 960, { size: 200, weight: 700, color: '#ffffff' });
+  txt(ctx, L.fmtDist(ride.distanceM, u), 80, 960, { size: 200, weight: 600, color: '#e4e4e4' });
   ctx.font = `700 200px ${FONT_MONO}`; const dw = ctx.measureText(L.fmtDist(ride.distanceM, u)).width;
   txt(ctx, L.unitDist(u).toUpperCase(), 100 + dw, 960, { size: 56, color: '#fff', weight: 600 });
   statBlock(ctx, [
@@ -151,7 +151,7 @@ async function renderPostcard(canvas, rides, y, m) {
   txt(ctx, `${L.monthName(m)} ${y}`, 80, 250, { size: 130, weight: 700 });
   drawRoute(ctx, longest.points, { x: 60, y: 300, w: 960, h: 560 });
   txt(ctx, 'LONGEST RIDE', 80, 890, { size: 24, color: '#8c9aa3', spacing: 4 });
-  txt(ctx, `${L.fmtDist(longest.distanceM, u)} ${L.unitDist(u).toUpperCase()}`, 80, 940, { size: 44, weight: 700, color: '#ffffff' });
+  txt(ctx, `${L.fmtDist(longest.distanceM, u)} ${L.unitDist(u).toUpperCase()}`, 80, 940, { size: 44, weight: 600, color: '#e4e4e4' });
   statBlock(ctx, [
     { label: 'RIDES', value: String(rides.length) },
     { label: 'DISTANCE', value: L.fmtDist(dist, u), unit: L.unitDist(u) },
@@ -259,7 +259,7 @@ function weekChart() {
   let bars = '', labels = '';
   days.forEach((d, i) => {
     const x = i * (bw + gap), h = d.distanceM > 0 ? Math.max(6, (d.distanceM / max) * (base - top)) : 0, y = base - h;
-    if (h > 0) bars += `<path class="bar" style="--i:${i}" d="M${x} ${base}V${y + 5}Q${x} ${y} ${x + 5} ${y}H${x + bw - 5}Q${x + bw} ${y} ${x + bw} ${y + 5}V${base}Z" fill="${d.isToday ? '#3fb0dc' : '#ffffff'}" fill-opacity="${d.isToday ? 1 : 0.3}"/>`;
+    if (h > 0) bars += `<path class="bar" style="--i:${i}" d="M${x} ${base}V${y + 5}Q${x} ${y} ${x + 5} ${y}H${x + bw - 5}Q${x + bw} ${y} ${x + bw} ${y + 5}V${base}Z" fill="${d.isToday ? '#3fb0dc' : '#ffffff'}" fill-opacity="${d.isToday ? 1 : 0.2}"/>`;
     else bars += `<rect x="${x}" y="${base - 2}" width="${bw}" height="2" rx="1" fill="rgba(255,255,255,.14)"/>`;
     if (d.distanceM === max && d.distanceM > 0) bars += `<text x="${x + bw / 2}" y="${y - 7}" text-anchor="middle" class="chart-val">${L.fmtDist(d.distanceM, u)}</text>`;
     bars += `<rect class="hit" data-i="${i}" x="${x - gap / 2}" y="0" width="${bw + gap}" height="${H}" fill="transparent"/>`;
@@ -277,7 +277,7 @@ function profileSvg(r) {
   const x = i => (i / (vals.length - 1)) * W, y = v => H - pb - (v / max) * (H - pt - pb);
   const line = vals.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('');
   return `<div class="card prof"><div class="wk-h"><span class="eyebrow">Speed</span><span class="num wk-read">${max.toFixed(0)}<small>${L.unitSpeed(u)} peak</small></span></div>
-    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Speed across the ride, peak ${max.toFixed(0)} ${L.unitSpeed(u)}"><path class="area" d="${line}L${W} ${H - pb}L0 ${H - pb}Z" fill="#ffffff" fill-opacity=".08"/><path class="line" pathLength="1" d="${line}" fill="none" stroke="#3fb0dc" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M0 ${H - pb}H${W}" stroke="rgba(255,255,255,.14)" stroke-width="1"/></svg>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Speed across the ride, peak ${max.toFixed(0)} ${L.unitSpeed(u)}"><path class="area" d="${line}L${W} ${H - pb}L0 ${H - pb}Z" fill="#ffffff" fill-opacity=".06"/><path class="line" pathLength="1" d="${line}" fill="none" stroke="#3fb0dc" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M0 ${H - pb}H${W}" stroke="rgba(255,255,255,.14)" stroke-width="1"/></svg>
     <div class="prof-x"><span>Start</span><span>Finish</span></div></div>`;
 }
 
@@ -407,7 +407,7 @@ function locate(silent) {
 function sketchSvg(points) {
   const xy = L.project(points, 88, 58, 7, 140), d = L.pathD(xy);
   if (xy.length < 2) return '<svg viewBox="0 0 88 58" aria-hidden="true"></svg>';
-  return `<svg viewBox="0 0 88 58" aria-hidden="true"><path d="${d}" fill="none" stroke="#3fb0dc" stroke-opacity=".3" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path class="core" pathLength="1" d="${d}" fill="none" stroke="#f2f2f2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return `<svg viewBox="0 0 88 58" aria-hidden="true"><path d="${d}" fill="none" stroke="#3fb0dc" stroke-opacity=".3" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path class="core" pathLength="1" d="${d}" fill="none" stroke="#c4c4c4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 const headRight = extra => `<div class="head-r">${extra || ''}<button class="avatar" id="avatar" aria-label="Settings">${L.esc(initials())}</button></div>`;
 
