@@ -1,4 +1,4 @@
-const CACHE = 'vektor-v15';
+const CACHE = 'vektor-v14';
 const TILES = 'vektor-tiles-v1';
 const TILE_MAX = 600;
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'lib.js', 'db.js', 'map.js', 'manifest.webmanifest',

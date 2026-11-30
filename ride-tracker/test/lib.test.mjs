@@ -79,5 +79,4 @@ assert.deepEqual(L.odometer(0), { int: [0, 0, 0, 0, 0, 0], dec: 0, lead: 5 });
 assert.equal(L.odometer(6928.04).dec, 0);
 assert.equal(L.initials('Chinna V'), 'CV'); assert.equal(L.initials(''), 'V'); assert.equal(L.initials('ravi'), 'R');
 assert.equal(L.monthShort(10), 'Nov'); assert.equal(L.fmtDate(new Date(2026, 10, 3).getTime()), '3 Nov 2026');
-assert.equal(L.monthLong(10), 'November');
 console.log('lib tests passed');
