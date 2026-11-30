@@ -1,0 +1,10 @@
+{
+  "name": "vektor-ride-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test/lib.test.mjs",
+    "start": "npx serve . -l 4173"
+  }
+}
