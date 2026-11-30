@@ -159,5 +159,45 @@ export function sampleRide(startedAt = Date.now() - 3600e3, vehicleId = null) {
     t += stop ? 3000 : 6000;
   }
   const stats = computeStats(pts);
-  return { id: uid(), name: rideTitle(startedAt), startedAt, endedAt: t, vehicleId, points: pts, ...stats };
+  return { id: uid(), name: rideName(startedAt), startedAt, endedAt: t, vehicleId, points: pts, ...stats };
+}
+
+// ---- design-pass helpers
+const DAYS_S = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS_S = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export function fmtShort(ts) {
+  const d = new Date(ts);
+  return `${DAYS_S[d.getDay()]} ${d.getDate()} ${MONTHS_S[d.getMonth()]}`;
+}
+export function rideName(ts) {
+  const h = new Date(ts).getHours();
+  const part = h < 5 ? 'Night' : h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : h < 21 ? 'Evening' : 'Night';
+  return `${part} ride`;
+}
+// Distance per local day for the last n days, oldest first, ending today.
+export function lastDays(rides, n = 7, now = Date.now()) {
+  const today = new Date(now); today.setHours(0, 0, 0, 0);
+  const out = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(today); d.setDate(d.getDate() - i);
+    const next = new Date(d); next.setDate(next.getDate() + 1);
+    const rs = rides.filter(r => r.startedAt >= d.getTime() && r.startedAt < next.getTime());
+    out.push({
+      date: d.getTime(), label: DAYS_S[d.getDay()], full: `${DAYS_S[d.getDay()]} ${d.getDate()}`,
+      distanceM: rs.reduce((s, r) => s + r.distanceM, 0), count: rs.length, isToday: i === 0,
+    });
+  }
+  return out;
+}
+// Speed (m/s) across the ride, averaged into at most ~n bins.
+export function speedProfile(points, n = 60) {
+  if (points.length < 3) return [];
+  const raw = [];
+  for (let i = 1; i < points.length; i++) {
+    const dt = (points[i].t - points[i - 1].t) / 1000;
+    raw.push(dt > 0 && dt <= GAP_S ? Math.min(100, haversine(points[i - 1], points[i]) / dt) : 0);
+  }
+  const k = Math.max(1, Math.floor(raw.length / n)), out = [];
+  for (let i = 0; i < raw.length; i += k) { const s = raw.slice(i, i + k); out.push(s.reduce((a, b) => a + b, 0) / s.length); }
+  return out;
 }

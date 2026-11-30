@@ -249,7 +249,7 @@ async function finishRide(r) {
     toast('Ride too short to save'); return render();
   }
   const endedAt = r.points[r.points.length - 1].t;
-  const ride = { id: L.uid(), name: `${L.rideTitle(r.startedAt)} · ${L.fmtTime(r.startedAt)}`, startedAt: r.startedAt, endedAt, vehicleId: r.vehicleId, points: r.points, ...stats };
+  const ride = { id: L.uid(), name: L.rideName(r.startedAt), startedAt: r.startedAt, endedAt, vehicleId: r.vehicleId, points: r.points, ...stats };
   await saveRide(ride);
   location.hash = `#/ride/${ride.id}`;
 }
@@ -278,13 +278,43 @@ function statusHtml() {
 const stat = (label, v) => `<div class="stat"><div class="eyebrow">${label}</div><div class="v num">${v}</div></div>`;
 function updateStatus() { const n = $('#status'); if (n) n.innerHTML = statusHtml(); }
 
+
+// ---- charts (single series: one hue, thin rounded bars, one direct label, readout on tap)
+function weekChart() {
+  const u = S.units, days = L.lastDays(S.rides, 7);
+  const total = days.reduce((a, d) => a + d.distanceM, 0), max = Math.max(...days.map(d => d.distanceM), 1);
+  const W = 320, H = 116, bw = 30, gap = (W - 7 * bw) / 6, base = 88, top = 24;
+  let bars = '', labels = '';
+  days.forEach((d, i) => {
+    const x = i * (bw + gap), h = d.distanceM > 0 ? Math.max(6, (d.distanceM / max) * (base - top)) : 0, y = base - h;
+    if (h > 0) bars += `<path d="M${x} ${base}V${y + 5}Q${x} ${y} ${x + 5} ${y}H${x + bw - 5}Q${x + bw} ${y} ${x + bw} ${y + 5}V${base}Z" fill="${d.isToday ? '#3fb0dc' : '#007ba7'}" fill-opacity="${d.isToday ? 1 : 0.8}"/>`;
+    else bars += `<rect x="${x}" y="${base - 2}" width="${bw}" height="2" rx="1" fill="rgba(255,255,255,.14)"/>`;
+    if (d.distanceM === max && d.distanceM > 0) bars += `<text x="${x + bw / 2}" y="${y - 7}" text-anchor="middle" class="chart-val">${L.fmtDist(d.distanceM, u)}</text>`;
+    bars += `<rect class="hit" data-i="${i}" x="${x - gap / 2}" y="0" width="${bw + gap}" height="${H}" fill="transparent"/>`;
+    labels += `<text x="${x + bw / 2}" y="108" text-anchor="middle" class="chart-day${d.isToday ? ' today' : ''}">${d.label}</text>`;
+  });
+  const summary = days.map(d => `${d.full}: ${L.fmtDist(d.distanceM, u)} ${L.unitDist(u)}`).join(', ');
+  return `<div class="card wk"><div class="wk-h"><span class="eyebrow">Last 7 days</span><span class="num wk-read" id="wk-read" aria-live="polite">${L.fmtDist(total, u)}<small>${L.unitDist(u)}</small></span></div>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Distance per day, last 7 days. ${summary}"><path d="M0 ${base}H${W}" stroke="rgba(255,255,255,.1)" stroke-width="1"/>${bars}${labels}</svg></div>`;
+}
+function profileSvg(r) {
+  const u = S.units, p = L.speedProfile(r.points, 60);
+  if (p.length < 4) return '';
+  const k = u === 'mi' ? 3.6 / 1.609344 : 3.6, vals = p.map(v => v * k), max = Math.max(...vals, 1);
+  const W = 320, H = 96, pt = 8, pb = 4;
+  const x = i => (i / (vals.length - 1)) * W, y = v => H - pb - (v / max) * (H - pt - pb);
+  const line = vals.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('');
+  return `<div class="card prof"><div class="wk-h"><span class="eyebrow">Speed</span><span class="num wk-read">${max.toFixed(0)}<small>${L.unitSpeed(u)} peak</small></span></div>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Speed across the ride, peak ${max.toFixed(0)} ${L.unitSpeed(u)}"><path d="${line}L${W} ${H - pb}L0 ${H - pb}Z" fill="#007ba7" fill-opacity=".2"/><path d="${line}" fill="none" stroke="#3fb0dc" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M0 ${H - pb}H${W}" stroke="rgba(255,255,255,.12)" stroke-width="1"/></svg>
+    <div class="prof-x"><span>Start</span><span>Finish</span></div></div>`;
+}
+
 function logbookView() {
   const t = L.lifetime(S.rides), u = S.units;
   const list = S.rides.map(r => {
-    const v = vehicleById(r.vehicleId);
     return `<li><a href="#/ride/${r.id}">${traceSvg(r.points, { w: 64, h: 64, pad: 9, thumb: true })}
       <div style="min-width:0"><div class="name">${L.esc(r.name)}</div>
-      <div class="meta">${L.fmtDur(r.movingTimeS)} · ${L.fmtSpeed(r.avgSpeedMs, u)} ${L.unitSpeed(u)}${v ? ' · ' + L.esc(vehicleName(v)) : ''}</div></div>
+      <div class="meta">${L.fmtShort(r.startedAt)} · ${L.fmtDur(r.movingTimeS)}</div></div>
       <div class="dist">${L.fmtDist(r.distanceM, u)}<small>${L.unitDist(u)}</small></div></a></li>`;
   }).join('');
   return `<section class="hero"><div class="eyebrow">Total distance</div>
@@ -294,10 +324,21 @@ function logbookView() {
     <div class="card"><div class="eyebrow">Longest</div><div class="v">${t.longest ? L.fmtDist(t.longest.distanceM, u) : '–'}<small>${L.unitDist(u)}</small></div></div>
     <div class="card"><div class="eyebrow">Fastest</div><div class="v">${t.fastest ? L.fmtSpeed(t.fastest.topSpeedMs, u) : '–'}<small>${L.unitSpeed(u)}</small></div></div>
   </div>
+  ${S.rides.length ? weekChart() : ''}
   ${S.rides.length ? `<h2 class="section">Rides</h2><ul class="list">${list}</ul>`
-    : `<div class="empty">No rides yet.<div class="row"><a class="btn primary" href="#/rec">Start recording</a><button class="btn ghost" id="sample">Add sample ride</button></div></div>`}`;
+    : `<div class="empty"><svg class="glyph" viewBox="0 0 64 64" aria-hidden="true"><path d="M12 44c-6-10 2-26 16-26 8 0 8 10 16 10s10-8 10-8" fill="none" stroke="#3fb0dc" stroke-width="3" stroke-linecap="round"/><circle cx="12" cy="44" r="4" fill="#000" stroke="#fff" stroke-width="2.5"/><circle cx="54" cy="20" r="4" fill="#3fb0dc"/></svg><div style="font-weight:600;color:var(--text);font-size:17px">No rides yet</div><div style="margin-top:4px">Record your first ride, or add a sample to explore.</div><div class="row"><a class="btn primary" href="#/rec">Start recording</a><button class="btn ghost" id="sample">Add sample ride</button></div></div>`}`;
 }
-function bindLogbook() { $('#sample')?.addEventListener('click', addSample); }
+function bindLogbook() {
+  $('#sample')?.addEventListener('click', addSample);
+  const read = $('#wk-read'); if (!read) return;
+  const days = L.lastDays(S.rides, 7), u = S.units, total = days.reduce((a, d) => a + d.distanceM, 0);
+  const home = `${L.fmtDist(total, u)}<small>${L.unitDist(u)}</small>`;
+  let on = -1;
+  root.querySelectorAll('.wk .hit').forEach(h => h.addEventListener('click', () => {
+    const i = +h.dataset.i; on = on === i ? -1 : i;
+    read.innerHTML = on < 0 ? home : `${days[i].full} · ${L.fmtDist(days[i].distanceM, u)}<small>${L.unitDist(u)}</small>`;
+  }));
+}
 async function addSample() {
   const r = L.sampleRide(Date.now() - 3600e3, defaultVehicle()?.id ?? null);
   await saveRide(r); toast('Sample ride added'); render();
@@ -351,11 +392,12 @@ function rideView(id) {
   const u = S.units;
   return `<a class="back" href="#/">← Logbook</a>
   <h1>${L.esc(r.name)}</h1>
-  <div class="sub">${L.fmtDate(r.startedAt)} · ${L.fmtTime(r.startedAt)} to ${L.fmtTime(r.endedAt)}</div>
+  <div class="sub">${L.fmtShort(r.startedAt)} · ${L.fmtTime(r.startedAt)} to ${L.fmtTime(r.endedAt)}</div>
   ${traceSvg(r.points)}
   <section class="hero" style="padding-top:22px"><div class="eyebrow">Distance</div><div class="big">${L.fmtDist(r.distanceM, u)}<span class="unit">${L.unitDist(u)}</span></div></section>
   <div class="stats">${stat('Moving', L.fmtDur(r.movingTimeS))}${stat('Average', `${L.fmtSpeed(r.avgSpeedMs, u)}<small>${L.unitSpeed(u)}</small>`)}${stat('Top', `${L.fmtSpeed(r.topSpeedMs, u)}<small>${L.unitSpeed(u)}</small>`)}</div>
   <div class="stats two">${stat('Stopped', L.fmtDur(r.stoppedTimeS))}${stat('Climb', `${Math.round(r.elevationGainM)}<small>m</small>`)}</div>
+  ${profileSvg(r)}
   <div class="select has-label"><span class="eyebrow">Vehicle</span>
     <select id="veh"><option value="">No vehicle</option>${S.vehicles.map(x => `<option value="${x.id}" ${x.id === r.vehicleId ? 'selected' : ''}>${L.esc(vehicleName(x))}</option>`).join('')}</select></div>
   <div class="row"><button class="btn primary block" id="card">Share card</button></div>
@@ -532,7 +574,7 @@ function route() {
 }
 const IC = {
   log: '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
-  garage: '<svg viewBox="0 0 24 24"><path d="M3 10.5 12 4l9 6.5V20H3z"/><path d="M8 20v-6h8v6"/></svg>',
+  garage: '<svg viewBox="0 0 24 24"><circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l3.5-7.5h5L18 16M9.5 8.5 12.5 16M13.5 5.5h2.5"/></svg>',
   cards: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="m4 15 4-4 4 4 3-3 5 5"/></svg>',
   settings: '<svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>',
   rec: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/></svg>',
