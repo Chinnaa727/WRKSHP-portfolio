@@ -426,7 +426,7 @@ function ridesView() {
   return `<div class="sheet-head"><h1>Rides</h1>${headRight(S.rides.length ? `<button class="chip ${S.selecting ? 'on' : ''}" id="selbtn">${S.selecting ? 'Done' : 'Select'}</button>` : '')}</div>
   ${S.rides.length ? `<ul class="rides ${S.selecting ? 'selecting' : ''}">${rows}</ul>`
     : `<div class="empty"><svg class="glyph" viewBox="0 0 64 64" aria-hidden="true"><path d="M12 44c-6-10 2-26 16-26 8 0 8 10 16 10s10-8 10-8" fill="none" stroke="#3fb0dc" stroke-width="3" stroke-linecap="round"/><circle cx="12" cy="44" r="4" fill="#000" stroke="#fff" stroke-width="2.5"/><circle cx="54" cy="20" r="4" fill="#3fb0dc"/></svg>
-       <div style="font-weight:600;color:var(--text);font-size:17px">No rides yet</div><div style="margin-top:4px">Record your first ride, or add a sample to explore.</div>
+       <div style="font-weight:600;color:var(--text);font-size:14.5px">No rides yet</div><div style="margin-top:4px">Record your first ride, or add a sample to explore.</div>
        <div class="row"><a class="btn primary" href="#/rec">Start recording</a><button class="btn ghost" id="sample">Add sample ride</button></div></div>`}
   ${S.selecting && n ? `<div class="actionbar"><button class="btn danger" id="del">Delete ${n}</button>${n === 2 ? '<button class="btn" id="mrg">Merge</button>' : ''}</div>` : ''}`;
 }
@@ -457,7 +457,7 @@ function rideView(r) {
   if (!r) return `<div class="sheet-head"><a class="back" href="#/">Rides</a></div><div class="empty">Ride not found.</div>`;
   const u = S.units;
   return `<div class="sheet-head"><a class="back" href="#/">Rides</a><div class="head-r"><button class="chip" id="card">Share</button></div></div>
-  <h1 style="font-size:30px;margin:0;font-weight:700;letter-spacing:-.02em">${L.esc(r.name)}</h1>
+  <h1 style="font-size:25.5px;margin:0;font-weight:700;letter-spacing:-.02em">${L.esc(r.name)}</h1>
   <div class="sub">${L.esc(L.rideDay(r.startedAt))} · ${L.fmtClock12(r.startedAt)} – ${L.fmtClock12(r.endedAt)}</div>
   <section class="hero" style="padding-top:14px"><div class="eyebrow">Distance</div><div class="big"><span data-count>${L.fmtDist(r.distanceM, u)}</span><span class="unit">${L.unitDist(u)}</span></div></section>
   <div class="stats">${stat('Moving', L.fmtDur(r.movingTimeS))}${stat('Average', `${L.fmtSpeed(r.avgSpeedMs, u)}<small>${L.unitSpeed(u)}</small>`)}${stat('Top', `${L.fmtSpeed(r.topSpeedMs, u)}<small>${L.unitSpeed(u)}</small>`)}</div>
@@ -568,7 +568,7 @@ function statsView() {
     <div class="card"><div class="eyebrow">Longest</div><div class="v">${t.longest ? L.fmtDist(t.longest.distanceM, u) : '–'}<small>${L.unitDist(u)}</small></div></div>
     <div class="card"><div class="eyebrow">Fastest</div><div class="v">${t.fastest ? L.fmtSpeed(t.fastest.topSpeedMs, u) : '–'}<small>${L.unitSpeed(u)}</small></div></div>
   </div>
-  <div class="group"><a class="item" href="#/cards"><span>Monthly postcard<br><span class="muted" style="font-size:13px">${L.monthShort(m)} ${y} · ${n} of ${L.POSTCARD_MIN} rides</span></span><span class="chev">›</span></a></div>`;
+  <div class="group"><a class="item" href="#/cards"><span>Monthly postcard<br><span class="muted" style="font-size:11px">${L.monthShort(m)} ${y} · ${n} of ${L.POSTCARD_MIN} rides</span></span><span class="chev">›</span></a></div>`;
 }
 function bindStats() {
   $('#avatar')?.addEventListener('click', () => { location.hash = '#/settings'; });
@@ -608,10 +608,10 @@ function bindGarage() {
 function cardsView() {
   const { y, m } = S.cardMonth, rs = L.ridesInMonth(S.rides, y, m), ok = rs.length >= L.POSTCARD_MIN;
   return `<div class="sheet-head"><a class="back" href="#/stats">Stats</a></div>
-  <h1 style="font-size:30px;margin:0;font-weight:700;letter-spacing:-.02em">Postcards</h1><div class="sub">A shareable summary of the month, unlocked at ${L.POSTCARD_MIN} rides.</div>
+  <h1 style="font-size:25.5px;margin:0;font-weight:700;letter-spacing:-.02em">Postcards</h1><div class="sub">A shareable summary of the month, unlocked at ${L.POSTCARD_MIN} rides.</div>
   <div class="monthbar" style="margin-top:16px"><button id="prev" aria-label="Previous month">‹</button><div class="m">${L.monthShort(m)} ${y}</div><button id="next" aria-label="Next month">›</button></div>
   ${ok ? `<canvas id="pc" class="cv"></canvas><div class="row"><button class="btn primary block" id="share">Share / save</button></div>`
-       : `<div class="empty" style="margin-top:16px"><div class="num" style="font-size:44px;color:var(--blue-hi)">${rs.length} / ${L.POSTCARD_MIN}</div><div style="margin-top:8px">Make ${L.POSTCARD_MIN} rides in a month to unlock its postcard.</div></div>`}`;
+       : `<div class="empty" style="margin-top:16px"><div class="num" style="font-size:37.5px;color:var(--blue-hi)">${rs.length} / ${L.POSTCARD_MIN}</div><div style="margin-top:8px">Make ${L.POSTCARD_MIN} rides in a month to unlock its postcard.</div></div>`}`;
 }
 async function bindCards() {
   const { y, m } = S.cardMonth;
@@ -626,7 +626,7 @@ async function bindCards() {
 
 function settingsView() {
   return `<div class="sheet-head"><a class="back" href="#/">Rides</a></div>
-  <h1 style="font-size:30px;margin:0;font-weight:700;letter-spacing:-.02em">Settings</h1>
+  <h1 style="font-size:25.5px;margin:0;font-weight:700;letter-spacing:-.02em">Settings</h1>
   <div class="group">
     <label class="item"><span>Your name</span><input type="text" id="name" value="${L.esc(S.name)}" placeholder="Optional" maxlength="30" autocomplete="off"></label>
     <div class="item"><span>Units</span><div class="seg" id="units"><button data-u="km" class="${S.units === 'km' ? 'on' : ''}">km</button><button data-u="mi" class="${S.units === 'mi' ? 'on' : ''}">mi</button></div></div>
