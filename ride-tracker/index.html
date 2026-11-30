@@ -2,24 +2,49 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>VEKTOR · Ride tracker</title>
-<meta name="description" content="Private ride tracker. Record rides with GPS, keep a logbook and garage, share route cards. Data stays on your phone.">
+<meta name="description" content="Private ride tracker. Record rides with GPS, see them on a map, keep a logbook and garage. Your rides stay on your phone.">
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Vektor">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="app"><noscript>VEKTOR needs JavaScript.</noscript></div>
+<div id="map" aria-label="Map"></div>
+
+<header id="topbar">
+  <div class="brandpill"><span class="dot" id="brand-dot"></span><span class="brand">VEKTO<b>R</b></span></div>
+  <div class="mapbtns">
+    <button class="round" id="btn-layers" aria-label="Change map style"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 16.5 9 5 9-5"/></svg></button>
+    <button class="round" id="btn-locate" aria-label="Show my location"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/><circle cx="12" cy="12" r="7.5"/></svg></button>
+  </div>
+</header>
+
+<section id="sheet" aria-label="Panel">
+  <div class="grab" aria-hidden="true"><i></i></div>
+  <div id="sheet-body"><noscript>VEKTOR needs JavaScript.</noscript></div>
+</section>
+
+<nav id="dock" aria-label="Main">
+  <div class="tabs">
+    <a href="#/" data-tab="rides"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Rides</span></a>
+    <a href="#/garage" data-tab="garage"><svg viewBox="0 0 24 24"><circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l3.5-7.5h5L18 16M9.5 8.5 12.5 16M13.5 5.5h2.5"/></svg><span>Garage</span></a>
+    <a href="#/stats" data-tab="stats"><svg viewBox="0 0 24 24"><path d="M5 20v-6M12 20V6M19 20v-10"/></svg><span>Stats</span></a>
+  </div>
+  <a class="recbtn" id="recbtn" href="#/rec" aria-label="Record a ride"><i></i></a>
+</nav>
+
+<script src="vendor/leaflet/leaflet.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

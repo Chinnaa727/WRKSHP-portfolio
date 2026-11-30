@@ -5,8 +5,9 @@ inspired by the feature set of Ryval (automatic-free, privacy-first ride logging
 with its own name, look and code. All data stays on each person's phone: no
 accounts, no server, no tracking.
 
-**Look:** black background, blue accent, white and grey text, monospace/techno type
-(JetBrains Mono + Space Grotesk, with system fallbacks). No cursive fonts.
+**Look:** full-screen dark map with a frosted bottom sheet, a floating tab pill and a
+round record button. Black, cerulean blue (#007BA7), white and grey, with monospace/techno
+type (JetBrains Mono + Space Grotesk, system fallbacks). No cursive fonts.
 
 ## Features
 - Record a ride with GPS: live distance, speed, average, top speed, climb, moving/stopped time
@@ -37,4 +38,8 @@ any static host with HTTPS, then send the link. `vercel.json` here allows geoloc
 ## Known limits
 - A web app cannot track in the background. Keep the screen on and the app open.
 - iPhone Safari may clear data for apps unused for a long time: use Settings > Export backup.
-- Map is a drawn route trace (no street tiles), which keeps it offline and private.
+- The map loads OpenStreetMap tiles (darkened in the app) or Esri satellite imagery, so it needs
+  a signal. Tiles you have already viewed are cached. Your rides are never uploaded; only the
+  map tiles for the area you look at are requested from the tile servers.
+- OpenStreetMap's free tile servers are for light use. If many people use the app, switch to a
+  tile provider with an API key (set the URL in `map.js`).
