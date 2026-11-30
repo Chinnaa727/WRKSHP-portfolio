@@ -201,3 +201,33 @@ export function speedProfile(points, n = 60) {
   for (let i = 0; i < raw.length; i += k) { const s = raw.slice(i, i + k); out.push(s.reduce((a, b) => a + b, 0) / s.length); }
   return out;
 }
+
+const DAYS_L = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+export function fmtClock12(ts) {
+  const d = new Date(ts); let h = d.getHours(); const m = String(d.getMinutes()).padStart(2, '0');
+  const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
+  return `${h}:${m} ${ap}`;
+}
+// "Today", "Yesterday", weekday within the last week, otherwise "22 Nov".
+export function rideDay(ts, now = Date.now()) {
+  const a = new Date(ts); a.setHours(0, 0, 0, 0);
+  const b = new Date(now); b.setHours(0, 0, 0, 0);
+  const diff = Math.round((b - a) / 86400e3);
+  if (diff <= 0) return 'Today';
+  if (diff === 1) return 'Yesterday';
+  if (diff < 7) return DAYS_L[a.getDay()];
+  return `${a.getDate()} ${MONTHS_S[a.getMonth()]}`;
+}
+// Digits for the odometer: 6 integer digits + 1 decimal, e.g. 51.5 -> [0,0,0,0,5,1] + [5].
+export function odometer(value) {
+  const tenths = Math.min(9999999, Math.max(0, Math.round(value * 10)));
+  const s = String(tenths).padStart(7, '0');
+  const int = s.slice(0, 6).split('').map(Number), dec = Number(s[6]);
+  let lead = 0; while (lead < 5 && int[lead] === 0) lead++;
+  return { int, dec, lead };
+}
+export function initials(name) {
+  const w = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!w.length) return 'V';
+  return (w[0][0] + (w[1] ? w[1][0] : '')).toUpperCase();
+}
