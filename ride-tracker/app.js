@@ -37,7 +37,7 @@ async function saveRide(r) {
 function toast(msg, ms = 2400) {
   const t = document.createElement('div');
   t.className = 'toast'; t.textContent = msg; t.setAttribute('role', 'status');
-  document.body.append(t); setTimeout(() => t.remove(), ms);
+  document.body.append(t); setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 320); }, ms);
 }
 function modal(inner, onMount) {
   return new Promise(resolve => {
@@ -87,7 +87,7 @@ function cardBase(ctx, W, H, img) {
     ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
     ctx.fillStyle = 'rgba(0,0,0,.62)'; ctx.fillRect(0, 0, W, H);
   } else {
-    ctx.strokeStyle = '#0b171d'; ctx.lineWidth = 2;
+    ctx.strokeStyle = '#151515'; ctx.lineWidth = 2;
     for (let x = 0; x <= W; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
     for (let y = 0; y <= H; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
   }
@@ -130,7 +130,7 @@ async function renderRideCard(canvas, ride, vehicle, img) {
   txt(ctx, APP, 80, 110, { size: 34, weight: 700, spacing: 10 });
   txt(ctx, L.fmtDate(ride.startedAt), W - 80, 110, { size: 28, color: '#8c9aa3', align: 'right', spacing: 3 });
   drawRoute(ctx, ride.points, { x: 60, y: 170, w: 960, h: 600 });
-  txt(ctx, L.fmtDist(ride.distanceM, u), 80, 960, { size: 200, weight: 700, color: '#3fb0dc' });
+  txt(ctx, L.fmtDist(ride.distanceM, u), 80, 960, { size: 200, weight: 700, color: '#ffffff' });
   ctx.font = `700 200px ${FONT_MONO}`; const dw = ctx.measureText(L.fmtDist(ride.distanceM, u)).width;
   txt(ctx, L.unitDist(u).toUpperCase(), 100 + dw, 960, { size: 56, color: '#fff', weight: 600 });
   statBlock(ctx, [
@@ -151,7 +151,7 @@ async function renderPostcard(canvas, rides, y, m) {
   txt(ctx, `${L.monthName(m)} ${y}`, 80, 250, { size: 130, weight: 700 });
   drawRoute(ctx, longest.points, { x: 60, y: 300, w: 960, h: 560 });
   txt(ctx, 'LONGEST RIDE', 80, 890, { size: 24, color: '#8c9aa3', spacing: 4 });
-  txt(ctx, `${L.fmtDist(longest.distanceM, u)} ${L.unitDist(u).toUpperCase()}`, 80, 940, { size: 44, weight: 700, color: '#3fb0dc' });
+  txt(ctx, `${L.fmtDist(longest.distanceM, u)} ${L.unitDist(u).toUpperCase()}`, 80, 940, { size: 44, weight: 700, color: '#ffffff' });
   statBlock(ctx, [
     { label: 'RIDES', value: String(rides.length) },
     { label: 'DISTANCE', value: L.fmtDist(dist, u), unit: L.unitDist(u) },
@@ -259,7 +259,7 @@ function weekChart() {
   let bars = '', labels = '';
   days.forEach((d, i) => {
     const x = i * (bw + gap), h = d.distanceM > 0 ? Math.max(6, (d.distanceM / max) * (base - top)) : 0, y = base - h;
-    if (h > 0) bars += `<path d="M${x} ${base}V${y + 5}Q${x} ${y} ${x + 5} ${y}H${x + bw - 5}Q${x + bw} ${y} ${x + bw} ${y + 5}V${base}Z" fill="${d.isToday ? '#3fb0dc' : '#007ba7'}" fill-opacity="${d.isToday ? 1 : 0.8}"/>`;
+    if (h > 0) bars += `<path class="bar" style="--i:${i}" d="M${x} ${base}V${y + 5}Q${x} ${y} ${x + 5} ${y}H${x + bw - 5}Q${x + bw} ${y} ${x + bw} ${y + 5}V${base}Z" fill="${d.isToday ? '#3fb0dc' : '#ffffff'}" fill-opacity="${d.isToday ? 1 : 0.3}"/>`;
     else bars += `<rect x="${x}" y="${base - 2}" width="${bw}" height="2" rx="1" fill="rgba(255,255,255,.14)"/>`;
     if (d.distanceM === max && d.distanceM > 0) bars += `<text x="${x + bw / 2}" y="${y - 7}" text-anchor="middle" class="chart-val">${L.fmtDist(d.distanceM, u)}</text>`;
     bars += `<rect class="hit" data-i="${i}" x="${x - gap / 2}" y="0" width="${bw + gap}" height="${H}" fill="transparent"/>`;
@@ -277,7 +277,7 @@ function profileSvg(r) {
   const x = i => (i / (vals.length - 1)) * W, y = v => H - pb - (v / max) * (H - pt - pb);
   const line = vals.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('');
   return `<div class="card prof"><div class="wk-h"><span class="eyebrow">Speed</span><span class="num wk-read">${max.toFixed(0)}<small>${L.unitSpeed(u)} peak</small></span></div>
-    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Speed across the ride, peak ${max.toFixed(0)} ${L.unitSpeed(u)}"><path d="${line}L${W} ${H - pb}L0 ${H - pb}Z" fill="#007ba7" fill-opacity=".2"/><path d="${line}" fill="none" stroke="#3fb0dc" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M0 ${H - pb}H${W}" stroke="rgba(255,255,255,.12)" stroke-width="1"/></svg>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Speed across the ride, peak ${max.toFixed(0)} ${L.unitSpeed(u)}"><path class="area" d="${line}L${W} ${H - pb}L0 ${H - pb}Z" fill="#ffffff" fill-opacity=".08"/><path class="line" pathLength="1" d="${line}" fill="none" stroke="#3fb0dc" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M0 ${H - pb}H${W}" stroke="rgba(255,255,255,.14)" stroke-width="1"/></svg>
     <div class="prof-x"><span>Start</span><span>Finish</span></div></div>`;
 }
 
@@ -360,7 +360,7 @@ let snap = 'mid', cur = {}, lastKey = null;
 function setSnap(name, animate = true) {
   snap = name;
   const h = heights()[name];
-  sheet.style.transition = animate ? 'height .32s cubic-bezier(.2,.8,.2,1)' : 'none';
+  sheet.style.transition = animate ? 'height .6s cubic-bezier(.22,1,.36,1)' : 'none';
   sheet.style.height = h + 'px';
   M.setSheetPad(h);
   clearTimeout(setSnap.t);
@@ -407,15 +407,15 @@ function locate(silent) {
 function sketchSvg(points) {
   const xy = L.project(points, 88, 58, 7, 140), d = L.pathD(xy);
   if (xy.length < 2) return '<svg viewBox="0 0 88 58" aria-hidden="true"></svg>';
-  return `<svg viewBox="0 0 88 58" aria-hidden="true"><path d="${d}" fill="none" stroke="#3fb0dc" stroke-opacity=".45" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#eaf8fd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return `<svg viewBox="0 0 88 58" aria-hidden="true"><path d="${d}" fill="none" stroke="#3fb0dc" stroke-opacity=".3" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path class="core" pathLength="1" d="${d}" fill="none" stroke="#f2f2f2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 const headRight = extra => `<div class="head-r">${extra || ''}<button class="avatar" id="avatar" aria-label="Settings">${L.esc(initials())}</button></div>`;
 
 function ridesView() {
   const u = S.units, now = Date.now();
-  const rows = S.rides.map(r => {
+  const rows = S.rides.map((r, idx) => {
     const v = vehicleById(r.vehicleId), sel = S.select.has(r.id);
-    return `<li><a class="ride" href="#/ride/${r.id}" data-id="${r.id}">${S.selecting ? `<span class="check ${sel ? 'on' : ''}"></span>` : ''}
+    return `<li style="--i:${Math.min(idx, 9)}"><a class="ride" style="--i:${Math.min(idx, 9)}" href="#/ride/${r.id}" data-id="${r.id}">${S.selecting ? `<span class="check ${sel ? 'on' : ''}"></span>` : ''}
       <div class="sketch">${sketchSvg(r.points)}</div>
       <div style="min-width:0"><div class="rd-title">${L.esc(L.rideDay(r.startedAt, now))}</div>
         <div class="rd-time">${L.fmtClock12(r.startedAt)} – ${L.fmtClock12(r.endedAt)}</div>
@@ -454,12 +454,12 @@ function bindRides() {
 }
 
 function rideView(r) {
-  if (!r) return `<div class="sheet-head"><a class="back" href="#/">‹ Rides</a></div><div class="empty">Ride not found.</div>`;
+  if (!r) return `<div class="sheet-head"><a class="back" href="#/">Rides</a></div><div class="empty">Ride not found.</div>`;
   const u = S.units;
-  return `<div class="sheet-head"><a class="back" href="#/">‹ Rides</a><div class="head-r"><button class="chip" id="card">Share</button></div></div>
+  return `<div class="sheet-head"><a class="back" href="#/">Rides</a><div class="head-r"><button class="chip" id="card">Share</button></div></div>
   <h1 style="font-size:30px;margin:0;font-weight:700;letter-spacing:-.02em">${L.esc(r.name)}</h1>
   <div class="sub">${L.esc(L.rideDay(r.startedAt))} · ${L.fmtClock12(r.startedAt)} – ${L.fmtClock12(r.endedAt)}</div>
-  <section class="hero" style="padding-top:14px"><div class="eyebrow">Distance</div><div class="big">${L.fmtDist(r.distanceM, u)}<span class="unit">${L.unitDist(u)}</span></div></section>
+  <section class="hero" style="padding-top:14px"><div class="eyebrow">Distance</div><div class="big"><span data-count>${L.fmtDist(r.distanceM, u)}</span><span class="unit">${L.unitDist(u)}</span></div></section>
   <div class="stats">${stat('Moving', L.fmtDur(r.movingTimeS))}${stat('Average', `${L.fmtSpeed(r.avgSpeedMs, u)}<small>${L.unitSpeed(u)}</small>`)}${stat('Top', `${L.fmtSpeed(r.topSpeedMs, u)}<small>${L.unitSpeed(u)}</small>`)}</div>
   <div class="stats two">${stat('Stopped', L.fmtDur(r.stoppedTimeS))}${stat('Climb', `${Math.round(r.elevationGainM)}<small>m</small>`)}</div>
   ${profileSvg(r)}
@@ -554,7 +554,8 @@ function statsView() {
   const o = L.odometer(u === 'mi' ? t.distanceM / L.MI : t.distanceM / L.KM);
   const first = S.rides.length ? new Date(Math.min(...S.rides.map(r => r.startedAt))) : null;
   const since = first ? `since ${L.monthName(first.getMonth())} ${first.getFullYear()}` : 'start riding to fill this in';
-  const tiles = o.int.map((d, i) => `<span class="t ${i < o.lead ? 'lead' : ''}">${d}</span>`).join('') + '<span class="pt">.</span>' + `<span class="t dec">${o.dec}</span>`;
+  const reel = (d, i) => `<span class="reel" style="--d:${d};--i:${i}">${'0123456789'.split('').map(n => `<b>${n}</b>`).join('')}</span>`;
+  const tiles = o.int.map((d, i) => `<span class="t ${i < o.lead ? 'lead' : ''}">${reel(d, i)}</span>`).join('') + '<span class="pt">.</span>' + `<span class="t dec">${reel(o.dec, 6)}</span>`;
   const { y, m } = S.cardMonth, n = L.ridesInMonth(S.rides, y, m).length;
   return `<div class="sheet-head"><h1>Stats</h1>${headRight()}</div>
   <div class="atlas">Personal atlas · ${since}</div>
@@ -606,7 +607,7 @@ function bindGarage() {
 
 function cardsView() {
   const { y, m } = S.cardMonth, rs = L.ridesInMonth(S.rides, y, m), ok = rs.length >= L.POSTCARD_MIN;
-  return `<div class="sheet-head"><a class="back" href="#/stats">‹ Stats</a></div>
+  return `<div class="sheet-head"><a class="back" href="#/stats">Stats</a></div>
   <h1 style="font-size:30px;margin:0;font-weight:700;letter-spacing:-.02em">Postcards</h1><div class="sub">A shareable summary of the month, unlocked at ${L.POSTCARD_MIN} rides.</div>
   <div class="monthbar" style="margin-top:16px"><button id="prev" aria-label="Previous month">‹</button><div class="m">${L.monthName(m)} ${y}</div><button id="next" aria-label="Next month">›</button></div>
   ${ok ? `<canvas id="pc" class="cv"></canvas><div class="row"><button class="btn primary block" id="share">Share / save</button></div>`
@@ -624,7 +625,7 @@ async function bindCards() {
 }
 
 function settingsView() {
-  return `<div class="sheet-head"><a class="back" href="#/">‹ Rides</a></div>
+  return `<div class="sheet-head"><a class="back" href="#/">Rides</a></div>
   <h1 style="font-size:30px;margin:0;font-weight:700;letter-spacing:-.02em">Settings</h1>
   <div class="group">
     <label class="item"><span>Your name</span><input type="text" id="name" value="${L.esc(S.name)}" placeholder="Optional" maxlength="30" autocomplete="off"></label>
@@ -681,13 +682,15 @@ function route() {
 function render(keep = false) {
   const y = root.scrollTop;
   cur = route();
-  root.style.animation = keep ? 'none' : '';
+  root.classList.toggle('keep', keep);
   root.innerHTML = cur.html;
   root.scrollTop = keep ? y : 0;
   document.querySelectorAll('#dock .tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === cur.tab));
   const fab = $('#recbtn'); fab.classList.toggle('live', !!rec); fab.classList.toggle('on', !!cur.rec);
   updateDot();
+  placeIndicator();
   cur.bind?.();
+  countUp();
   if (cur.key !== lastKey) { lastKey = cur.key; setSnap(cur.snap || 'mid', true); } else M.setSheetPad(heights()[snap]);
   cur.map?.();
 }
@@ -710,3 +713,42 @@ function render(keep = false) {
   navigator.permissions?.query({ name: 'geolocation' }).then(s => { if (s.state === 'granted') locate(true); }).catch(() => {});
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 })();
+
+// ---------------------------------------------------------------- motion helpers
+(function motion() {
+  const SEL = '.btn, .chip, .round, .item, .seg button, #dock .tabs a, .recbtn, .avatar, .start, .monthbar button, .vehicle, .ride, .back, .chipbtn';
+  document.addEventListener('pointerdown', e => {
+    const el = e.target.closest(SEL);
+    if (!el || el.matches('[disabled]')) return;
+    navigator.vibrate?.(6);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const r = el.getBoundingClientRect(), size = Math.max(r.width, r.height) * 2.2;
+    const i = document.createElement('i');
+    i.className = 'rip';
+    i.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX - r.left - size / 2}px;top:${e.clientY - r.top - size / 2}px`;
+    el.append(i);
+    i.addEventListener('animationend', () => i.remove());
+  }, { passive: true });
+})();
+function placeIndicator() {
+  const ind = $('#dock .ind'), act = $('#dock .tabs a.on');
+  if (!ind) return;
+  ind.style.opacity = act ? '1' : '0';
+  if (act) { ind.style.setProperty('--x', act.offsetLeft + 'px'); ind.style.setProperty('--w', act.offsetWidth + 'px'); }
+}
+function countUp() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  root.querySelectorAll('[data-count]').forEach(el => {
+    const final = el.textContent, dec = (final.split('.')[1] || '').length, to = parseFloat(final);
+    if (!Number.isFinite(to)) return;
+    const t0 = performance.now(), dur = 1100;
+    const ease = x => 1 - Math.pow(1 - x, 4);
+    const step = now => {
+      const k = Math.min(1, (now - t0) / dur);
+      el.textContent = (to * ease(k)).toFixed(dec);
+      if (k < 1) requestAnimationFrame(step); else el.textContent = final;
+    };
+    el.textContent = (0).toFixed(dec);
+    requestAnimationFrame(step);
+  });
+}
