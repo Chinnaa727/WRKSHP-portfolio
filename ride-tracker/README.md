@@ -1,0 +1,40 @@
+# VEKTOR · private ride tracker (PWA)
+
+A free, installable web app for recording rides with GPS. Built as a study project
+inspired by the feature set of Ryval (automatic-free, privacy-first ride logging),
+with its own name, look and code. All data stays on each person's phone: no
+accounts, no server, no tracking.
+
+**Look:** black background, blue accent, white and grey text, monospace/techno type
+(JetBrains Mono + Space Grotesk, with system fallbacks). No cursive fonts.
+
+## Features
+- Record a ride with GPS: live distance, speed, average, top speed, climb, moving/stopped time
+- Screen wake lock, pause/resume, crash recovery of unfinished rides
+- Ride page with route trace, stats, vehicle, rename, merge two rides, delete
+- Logbook: lifetime totals, longest ride, fastest speed, times around the world
+- Garage: bikes and cars with photo, make, model, year, default vehicle
+- Share cards (plain or over your own photo) and monthly postcards (unlock at 3 rides)
+- GPX export, GPX import, full JSON backup and restore, km/mi
+- Works offline after the first load, installs to the home screen
+
+## Run locally
+```
+cd ride-tracker
+npm test        # logic tests
+npm start       # serves on http://localhost:4173
+```
+GPS needs HTTPS (or localhost).
+
+## Share it by link (free)
+Deploy this folder as its own Vercel project (Root Directory = `ride-tracker`) or to
+any static host with HTTPS, then send the link. `vercel.json` here allows geolocation
+(the portfolio's root `vercel.json` blocks it, so do not serve this app from there).
+
+- iPhone: open the link in Safari, Share, Add to Home Screen
+- Android: open in Chrome, menu, Install app
+
+## Known limits
+- A web app cannot track in the background. Keep the screen on and the app open.
+- iPhone Safari may clear data for apps unused for a long time: use Settings > Export backup.
+- Map is a drawn route trace (no street tiles), which keeps it offline and private.
