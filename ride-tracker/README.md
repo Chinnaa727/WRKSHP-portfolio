@@ -5,7 +5,7 @@ inspired by the feature set of Ryval (automatic-free, privacy-first ride logging
 with its own name, look and code. All data stays on each person's phone: no
 accounts, no server, no tracking.
 
-**Look:** full-screen dark map with a frosted bottom sheet, a floating tab pill and a
+**Look:** Apple-style and minimal. A full-screen dark map with a frosted bottom sheet, an iOS-style
 round record button. Black, cerulean blue (#007BA7), white and grey, with monospace/techno
 type (JetBrains Mono + Space Grotesk, system fallbacks). No cursive fonts.
 
