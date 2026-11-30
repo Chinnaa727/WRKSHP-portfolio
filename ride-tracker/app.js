@@ -189,7 +189,8 @@ async function startRecording() {
   rec = { points: [], startedAt: Date.now(), paused: false, pausedAt: 0, pausedTotal: 0, vehicleId: veh?.id ?? null, watchId: null, cur: 0, wake: null };
   S.gps = 'searching';
   M.startLive();
-  watch(); await lockScreen(); startTick(); setSnap('mid'); render();
+  watch(); await lockScreen(); startTick();
+  if (location.hash === '#/rec') render(); else location.hash = '#/rec';
 }
 function watch() {
   rec.watchId = navigator.geolocation.watchPosition(onPos, onGeoError, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
@@ -350,6 +351,68 @@ async function importFile(f) {
   return `Imported ${data.rides.length} rides`;
 }
 
+
+// ---------------------------------------------------------------- Home (ride first)
+const logoSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h5l4 9 4-9h5L12 21z"/></svg>';
+function gpsLine() {
+  if (S.gps === 'denied') return '<span class="dot"></span>Location is blocked. Allow it in your browser settings.';
+  if (S.gps === 'locked') return '<span class="dot on"></span>GPS ready';
+  return '<span class="dot"></span>Ready when you are';
+}
+function pulseSvg(days) {
+  const W = 320, H = 74, padX = 8, top = 10, base = 54;
+  const max = Math.max(...days.map(d => d.distanceM), 1);
+  const pts = days.map((d, i) => [padX + (i * (W - 2 * padX)) / 6, base - (d.distanceM / max) * (base - top)]);
+  let d = `M${pts[0][0]} ${pts[0][1]}`;
+  for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], mx = (x0 + x1) / 2; d += `C${mx} ${y0} ${mx} ${y1} ${x1} ${y1}`; }
+  const area = `${d}L${pts.at(-1)[0]} ${base}L${pts[0][0]} ${base}Z`;
+  const dots = pts.map((p, i) => days[i].distanceM > 0 ? `<circle cx="${p[0]}" cy="${p[1]}" r="${days[i].isToday ? 4.5 : 2.5}" fill="${days[i].isToday ? '#46b6e3' : '#8e8e93'}"/>` : '').join('');
+  const labels = days.map((x, i) => `<text x="${pts[i][0]}" y="${H - 3}" text-anchor="middle" class="chart-day${x.isToday ? ' today' : ''}">${x.label}</text>`).join('');
+  return `<svg class="pulse" viewBox="0 0 ${W} ${H}" role="img" aria-label="Distance each day this week"><path class="area" d="${area}" fill="#46b6e3" fill-opacity=".12"/><path class="line" pathLength="1" d="${d}" fill="none" stroke="#46b6e3" stroke-width="2.2" stroke-linecap="round"/>${dots}${labels}</svg>`;
+}
+function homeView() {
+  const u = S.units, veh = defaultVehicle(), last = S.rides[0];
+  const days = L.lastDays(S.rides, 7), total = days.reduce((a, d) => a + d.distanceM, 0);
+  return `<div class="home-head"><div class="logo">${logoSvg}<span>vektor</span></div>${gearBtn}</div>
+  <section class="week"><div class="eyebrow">This week</div><div class="week-n num">${L.fmtDist(total, u)}<span class="unit">${L.unitDist(u)}</span></div>${pulseSvg(days)}</section>
+  <section class="startwrap">
+    <button class="start-lg" id="start" aria-label="Start a ride"><span>Start</span></button>
+    <button class="vehpill" id="vehpick"><span class="dot ${veh ? 'on' : ''}"></span>${veh ? L.esc(vehicleName(veh)) : 'Add a vehicle'}<i class="caret"></i></button>
+    <div class="gpsline" id="gpsline">${gpsLine()}</div>
+    ${hintSeen() ? '' : '<p class="hint">Keep this screen on and the app open while riding. A phone browser stops tracking when the screen locks.</p>'}
+  </section>
+  ${last ? `<a class="lastcard" href="#/ride/${last.id}"><div class="lc-top"><span class="eyebrow">Last ride</span><span class="lc-when">${L.esc(L.rideDay(last.startedAt))} · ${L.fmtClock12(last.startedAt)}</span></div>
+      <div class="rc">${routeSvg(last.points, { w: 320, h: 150, pad: 22, big: true })}</div>
+      <div class="lc-stats"><b class="num">${L.fmtDist(last.distanceM, u)}<small>${L.unitDist(u)}</small></b><span class="num">${L.fmtDur(last.movingTimeS)}</span><span class="num">${L.fmtSpeed(last.avgSpeedMs, u)} ${L.unitSpeed(u)}</span></div></a>` : ''}`;
+}
+async function pickVehicle() {
+  if (!S.vehicles.length) { location.hash = '#/garage'; return; }
+  const pick = await choose('Riding today', S.vehicles.map(v => ({ label: vehicleName(v) + (v.isDefault ? '  ✓' : ''), v })));
+  if (!pick) return;
+  for (const o of S.vehicles) { const want = o.id === pick.v.id; if (o.isDefault !== want) { o.isDefault = want; await DB.put('vehicles', o); } }
+  render(true);
+}
+async function checkDraft() {
+  if (rec) return;
+  const draft = await DB.getMeta('draft', null);
+  if (!(draft?.points?.length > 1) || $('#draft')) return;
+  const box = document.createElement('div');
+  box.id = 'draft'; box.className = 'card'; box.style.cssText = 'padding:14px 16px;margin:6px 0 2px';
+  box.innerHTML = `<div style="font-weight:600">Unfinished ride found</div><div class="row"><button class="btn primary small" data-a="save">Save it</button><button class="btn small danger" data-a="drop">Discard</button></div>`;
+  $('.home-head')?.after(box);
+  box.addEventListener('click', async e => {
+    const a = e.target.dataset.a; if (!a) return;
+    await DB.del('meta', 'draft');
+    if (a === 'save') await finishRide({ ...draft }); else box.remove();
+  });
+}
+function bindHome() {
+  $('#gear')?.addEventListener('click', () => { location.hash = '#/settings'; });
+  $('#start')?.addEventListener('click', () => startRecording());
+  $('#vehpick')?.addEventListener('click', pickVehicle);
+  checkDraft();
+}
+
 // ---------------------------------------------------------------- router
 
 // ---------------------------------------------------------------- shell: sheet, map, dock
@@ -370,6 +433,7 @@ function setSnap(name, animate = true) {
 (function dragSheet() {
   let on = false, startY = 0, startH = 0, lastY = 0, lastT = 0, v = 0;
   sheet.addEventListener('pointerdown', e => {
+    if (document.body.classList.contains('page')) return;
     if (!e.target.closest('.grab, .sheet-head') || e.target.closest('button, a, input, select, label')) return;
     on = true; startY = lastY = e.clientY; startH = sheet.getBoundingClientRect().height; lastT = performance.now(); v = 0;
     sheet.style.transition = 'none'; sheet.setPointerCapture?.(e.pointerId);
@@ -389,10 +453,7 @@ function setSnap(name, animate = true) {
   sheet.addEventListener('pointerup', end); sheet.addEventListener('pointercancel', end);
 })();
 
-function updateDot() {
-  const d = $('#brand-dot'); if (!d) return;
-  d.className = 'dot ' + (rec && !rec.paused ? 'rec' : S.gps === 'locked' ? 'on' : '');
-}
+function updateDot() { const g = $('#gpsline'); if (g) g.innerHTML = gpsLine(); }
 const hintSeen = () => { try { return localStorage.getItem('vektor-tip') === '1'; } catch { return false; } };
 const markHint = () => { try { localStorage.setItem('vektor-tip', '1'); } catch { /* ignore */ } };
 const stat = (label, v) => `<div class="stat"><div class="eyebrow">${label}</div><div class="v num">${v}</div></div>`;
@@ -407,31 +468,42 @@ function locate(silent) {
 }
 
 // ---------------------------------------------------------------- views
-function sketchSvg(points) {
-  const xy = L.project(points, 88, 58, 7, 140), d = L.pathD(xy);
-  if (xy.length < 2) return '<svg viewBox="0 0 88 58" aria-hidden="true"></svg>';
-  return `<svg viewBox="0 0 88 58" aria-hidden="true"><path d="${d}" fill="none" stroke="#3fb0dc" stroke-opacity=".3" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path class="core" pathLength="1" d="${d}" fill="none" stroke="#c4c4c4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function routeSvg(points, { w = 88, h = 58, pad = 7, max = 140, big = false } = {}) {
+  const xy = L.project(points, w, h, pad, big ? 500 : max), d = L.pathD(xy);
+  if (xy.length < 2) return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"></svg>`;
+  const a = xy[0], b = xy[xy.length - 1];
+  return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${d}" fill="none" stroke="#46b6e3" stroke-opacity="${big ? .28 : .3}" stroke-width="${big ? 11 : 5.5}" stroke-linecap="round" stroke-linejoin="round"/><path class="core" pathLength="1" d="${d}" fill="none" stroke="${big ? '#46b6e3' : '#c4c4c4'}" stroke-width="${big ? 3 : 2}" stroke-linecap="round" stroke-linejoin="round"/>${big ? `<circle cx="${a[0]}" cy="${a[1]}" r="5" fill="#000" stroke="#d6d6d6" stroke-width="2.5"/><circle cx="${b[0]}" cy="${b[1]}" r="5" fill="#46b6e3" stroke="#000" stroke-width="2.5"/>` : ''}</svg>`;
 }
+const sketchSvg = points => routeSvg(points);
 const headRight = extra => `<div class="head-r">${extra || ''}</div>`;
 const gearBtn = `<button class="round-sm" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>`;
 const clearMap = () => { M.clearRoute(); M.clearAtlas(); };
 
 function ridesView() {
-  const u = S.units, now = Date.now();
-  const rows = S.rides.map((r, idx) => {
-    const sel = S.select.has(r.id);
-    return `<li style="--i:${Math.min(idx, 9)}"><a class="ride" style="--i:${Math.min(idx, 9)}" href="#/ride/${r.id}" data-id="${r.id}">${S.selecting ? `<span class="check ${sel ? 'on' : ''}"></span>` : ''}
+  const u = S.units, now = Date.now(), n = S.select.size;
+  let idx = 0;
+  const row = r => `<li style="--i:${Math.min(idx, 9)}"><a class="ride" style="--i:${Math.min(idx++, 9)}" href="#/ride/${r.id}" data-id="${r.id}">${S.selecting ? `<span class="check ${S.select.has(r.id) ? 'on' : ''}"></span>` : ''}
       <div class="sketch">${sketchSvg(r.points)}</div>
       <div style="min-width:0"><div class="rd-title">${L.esc(L.rideDay(r.startedAt, now))}</div>
         <div class="rd-time">${L.fmtClock12(r.startedAt)} – ${L.fmtClock12(r.endedAt)}</div></div>
       <div class="rd-speed"><b>${L.fmtDist(r.distanceM, u)}</b><span>${L.unitDist(u)}</span></div></a></li>`;
+  const groups = [];
+  for (const r of S.rides) {
+    const d = new Date(r.startedAt), key = `${d.getFullYear()}-${d.getMonth()}`;
+    let g = groups.at(-1);
+    if (!g || g.key !== key) { g = { key, y: d.getFullYear(), m: d.getMonth(), rides: [] }; groups.push(g); }
+    g.rides.push(r);
+  }
+  const body = groups.map(g => {
+    const dist = g.rides.reduce((a, r) => a + r.distanceM, 0);
+    return `<div class="month-h"><span>${L.monthLong(g.m)} ${g.y}</span><span>${g.rides.length} ${g.rides.length === 1 ? 'ride' : 'rides'} · ${L.fmtDist(dist, u)} ${L.unitDist(u)}</span></div>
+      <ul class="rides ${S.selecting ? 'selecting' : ''}">${g.rides.map(row).join('')}</ul>`;
   }).join('');
-  const n = S.select.size;
   return `<div class="sheet-head"><h1>Rides</h1>${headRight(S.rides.length ? `<button class="chip ${S.selecting ? 'on' : ''}" id="selbtn">${S.selecting ? 'Done' : 'Select'}</button>` : '')}</div>
-  ${S.rides.length ? `<ul class="rides ${S.selecting ? 'selecting' : ''}">${rows}</ul>`
-    : `<div class="empty"><svg class="glyph" viewBox="0 0 64 64" aria-hidden="true"><path d="M12 44c-6-10 2-26 16-26 8 0 8 10 16 10s10-8 10-8" fill="none" stroke="#3fb0dc" stroke-width="3" stroke-linecap="round"/><circle cx="12" cy="44" r="4" fill="#000" stroke="#fff" stroke-width="2.5"/><circle cx="54" cy="20" r="4" fill="#3fb0dc"/></svg>
-       <div style="font-weight:600;color:var(--text);font-size:14.5px">No rides yet</div><div style="margin-top:4px">Record your first ride, or add a sample to explore.</div>
-       <div class="row"><a class="btn primary" href="#/rec">Start recording</a><button class="btn ghost" id="sample">Add sample ride</button></div></div>`}
+  ${S.rides.length ? body
+    : `<div class="empty"><svg class="glyph" viewBox="0 0 64 64" aria-hidden="true"><path d="M12 44c-6-10 2-26 16-26 8 0 8 10 16 10s10-8 10-8" fill="none" stroke="#46b6e3" stroke-width="3" stroke-linecap="round"/><circle cx="12" cy="44" r="4" fill="#000" stroke="#fff" stroke-width="2.5"/><circle cx="54" cy="20" r="4" fill="#46b6e3"/></svg>
+       <div style="font-weight:600;color:var(--text);font-size:14.5px">No rides yet</div><div style="margin-top:4px">Your rides will show up here.</div>
+       <div class="row"><a class="btn primary" href="#/">Go to Ride</a><button class="btn ghost" id="sample">Add sample ride</button></div></div>`}
   ${S.selecting && n ? `<div class="actionbar"><button class="btn danger" id="del">Delete ${n}</button>${n === 2 ? '<button class="btn" id="mrg">Merge</button>' : ''}</div>` : ''}`;
 }
 function bindRides() {
@@ -457,9 +529,9 @@ function bindRides() {
 }
 
 function rideView(r) {
-  if (!r) return `<div class="sheet-head"><a class="back" href="#/">Rides</a></div><div class="empty">Ride not found.</div>`;
+  if (!r) return `<div class="sheet-head"><a class="back" href="#/rides">Rides</a></div><div class="empty">Ride not found.</div>`;
   const u = S.units;
-  return `<div class="sheet-head"><a class="back" href="#/">Rides</a><div class="head-r"><button class="chip" id="card">Share</button><button class="chip" id="menu" aria-label="More actions">•••</button></div></div>
+  return `<div class="sheet-head"><a class="back" href="#/rides">Rides</a><div class="head-r"><button class="chip" id="card">Share</button><button class="chip" id="menu" aria-label="More actions">•••</button></div></div>
   <h1 style="font-size:25.5px;margin:0;font-weight:600;letter-spacing:-.02em">${L.esc(r.name)}</h1>
   <div class="sub">${L.esc(L.rideDay(r.startedAt))} · ${L.fmtClock12(r.startedAt)} – ${L.fmtClock12(r.endedAt)}</div>
   <section class="hero" style="padding-top:12px"><div class="big"><span data-count>${L.fmtDist(r.distanceM, u)}</span><span class="unit">${L.unitDist(u)}</span></div></section>
@@ -488,7 +560,7 @@ function bindRide(r) {
     },
     delete: async () => {
       if (!(await confirmBox('Delete this ride?', 'Delete', true))) return;
-      await DB.del('rides', r.id); S.rides = S.rides.filter(x => x.id !== r.id); location.hash = '#/';
+      await DB.del('rides', r.id); S.rides = S.rides.filter(x => x.id !== r.id); location.hash = '#/rides';
     },
   };
   $('#veh')?.addEventListener('change', async e => { r.vehicleId = e.target.value || null; await saveRide(r); toast('Vehicle updated'); });
@@ -500,15 +572,7 @@ function bindRide(r) {
 }
 
 function recView() {
-  const u = S.units, veh = defaultVehicle();
-  if (!rec) {
-    return `<div class="sheet-head"><h1>Record</h1>${headRight()}</div>
-    <div class="rec-idle">
-      <a class="chipbtn" href="#/garage"><span class="dot ${veh ? 'on' : ''}"></span>${veh ? L.esc(vehicleName(veh)) : 'Add a vehicle'}</a>
-      <button class="start" id="start" aria-label="Start ride">Start</button>
-      ${S.gps === 'denied' ? '<p class="hint"><b>Location is blocked.</b> Allow it in your browser or site settings, then try again.</p>' : hintSeen() ? '' : '<p class="hint"><b>Keep this screen on</b> and the app open while riding. A phone browser stops tracking when the screen locks.</p>'}
-    </div>`;
-  }
+  const u = S.units;
   return `<div id="live">
     <div class="live-top"><span class="dot ${rec.paused ? '' : 'rec'}"></span><span class="eyebrow">${rec.paused ? 'Paused' : 'Recording'}</span><span class="clock num" id="l-clock">00:00:00</span></div>
     <div class="live-main"><div class="live-dist"><span class="big" id="l-dist">0.00</span><span class="unit">${L.unitDist(u)}</span></div>
@@ -519,29 +583,24 @@ function recView() {
     <p class="hint" id="l-fix" style="margin-top:14px;text-align:center"></p>
   </div>`;
 }
-async function bindRec() {
-  $('#avatar')?.addEventListener('click', () => { location.hash = '#/settings'; });
-  $('#start')?.addEventListener('click', startRecording);
+function bindRec() {
   $('#pause')?.addEventListener('click', pauseRec);
   $('#stop')?.addEventListener('click', async () => { if (await confirmBox('Stop and save this ride?', 'Stop', false)) stopRec(); });
   updateLive();
-  if (!rec) {
-    const draft = await DB.getMeta('draft', null);
-    if (draft?.points?.length > 1 && !$('#draft')) {
-      const box = document.createElement('div');
-      box.id = 'draft'; box.className = 'card'; box.style.cssText = 'padding:16px;width:100%;margin-bottom:18px;text-align:left';
-      box.innerHTML = `<div class="eyebrow">Unfinished ride found</div><div class="row"><button class="btn primary" data-a="save">Save it</button><button class="btn danger" data-a="drop">Discard</button></div>`;
-      $('.rec-idle')?.prepend(box);
-      box.addEventListener('click', async e => {
-        const a = e.target.dataset.a; if (!a) return;
-        await DB.del('meta', 'draft');
-        if (a === 'save') await finishRide({ ...draft }); else box.remove();
-      });
-    }
+}
+function updateLiveBar() {
+  const bar = $('#livebar'); if (!bar) return;
+  const show = !!rec && cur.key !== 'rec';
+  bar.classList.toggle('show', show);
+  if (show) {
+    const s = L.computeStats(rec.points);
+    bar.querySelector('.lb-d').textContent = `${L.fmtDist(s.distanceM, S.units)} ${L.unitDist(S.units)}`;
+    bar.querySelector('.lb-t').textContent = L.fmtClock(elapsedS());
+    bar.querySelector('.dot').className = 'dot ' + (rec.paused ? '' : 'rec');
   }
 }
 function updateLive() {
-  updateDot();
+  updateLiveBar();
   if (!rec || !$('#live')) return;
   const s = L.computeStats(rec.points), u = S.units;
   const set = (id, v) => { const n = $('#' + id); if (n && n.textContent !== v) n.textContent = v; };
@@ -635,7 +694,7 @@ async function bindCards() {
 }
 
 function settingsView() {
-  return `<div class="sheet-head"><a class="back" href="#/">Rides</a></div>
+  return `<div class="sheet-head"><a class="back" href="#/">Ride</a></div>
   <h1 style="font-size:25.5px;margin:0;font-weight:600;letter-spacing:-.02em">Settings</h1>
   <div class="group">
     <div class="item"><span>Units</span><div class="seg" id="units"><button data-u="km" class="${S.units === 'km' ? 'on' : ''}">km</button><button data-u="mi" class="${S.units === 'mi' ? 'on' : ''}">mi</button></div></div>
@@ -679,27 +738,30 @@ const atlasMap = () => { M.clearRoute(); M.showAtlas(S.rides); };
 function route() {
   const h = location.hash.replace(/^#/, '') || '/';
   const [, a, b] = h.split('/');
-  if (a === 'ride') { const r = S.rides.find(x => x.id === b); return { key: 'ride', tab: 'rides', html: rideView(r), bind: () => bindRide(r), map: () => { M.clearAtlas(); if (r) M.showRide(r.points); }, snap: 'mid' }; }
-  if (a === 'rec') return { key: 'rec', tab: '', rec: true, html: recView(), bind: bindRec, map: () => { M.clearAtlas(); if (!rec) M.clearRoute(); }, snap: rec ? 'mid' : 'full' };
-  if (a === 'garage') return { key: 'garage', tab: 'garage', html: garageView(), bind: bindGarage, map: clearMap, snap: 'mid' };
-  if (a === 'stats') return { key: 'stats', tab: 'stats', html: statsView(), bind: bindStats, map: atlasMap, snap: 'mid' };
-  if (a === 'cards') return { key: 'cards', tab: 'stats', html: cardsView(), bind: bindCards, map: clearMap, snap: 'mid' };
-  if (a === 'settings') return { key: 'settings', tab: '', html: settingsView(), bind: bindSettings, map: clearMap, snap: 'mid' };
-  return { key: 'rides', tab: 'rides', html: ridesView(), bind: bindRides, map: clearMap, snap: 'mid' };
+  if (a === 'ride') { const r = S.rides.find(x => x.id === b); return { key: 'ride', tab: 'history', html: rideView(r), bind: () => bindRide(r), map: () => { M.clearAtlas(); if (r) M.showRide(r.points); }, snap: 'mid' }; }
+  if (a === 'rec' && rec) return { key: 'rec', tab: 'ride', html: recView(), bind: bindRec, map: () => M.clearAtlas(), snap: 'mid' };
+  if (a === 'rides') return { key: 'rides', tab: 'history', page: true, html: ridesView(), bind: bindRides, map: clearMap };
+  if (a === 'garage') return { key: 'garage', tab: 'garage', page: true, html: garageView(), bind: bindGarage, map: clearMap };
+  if (a === 'stats') return { key: 'stats', tab: 'stats', page: true, html: statsView(), bind: bindStats, map: clearMap };
+  if (a === 'cards') return { key: 'cards', tab: 'stats', page: true, html: cardsView(), bind: bindCards, map: clearMap };
+  if (a === 'settings') return { key: 'settings', tab: '', page: true, html: settingsView(), bind: bindSettings, map: clearMap };
+  return { key: 'home', tab: 'ride', page: true, html: homeView(), bind: bindHome, map: clearMap };
 }
 function render(keep = false) {
   const y = root.scrollTop;
   cur = route();
+  document.body.classList.toggle('page', !!cur.page);
   root.classList.toggle('keep', keep);
   root.innerHTML = cur.html;
   root.scrollTop = keep ? y : 0;
   document.querySelectorAll('#dock .tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === cur.tab));
-  const fab = $('#recbtn'); fab.classList.toggle('live', !!rec); fab.classList.toggle('on', !!cur.rec);
-  updateDot();
   placeIndicator();
+  updateLiveBar();
   cur.bind?.();
   countUp();
-  if (cur.key !== lastKey) { lastKey = cur.key; setSnap(cur.snap || 'mid', true); } else M.setSheetPad(heights()[snap]);
+  if (!cur.page) {
+    if (cur.key !== lastKey) { lastKey = cur.key; setSnap(cur.snap || 'mid', true); } else M.setSheetPad(heights()[snap]);
+  } else lastKey = cur.key;
   cur.map?.();
 }
 
@@ -712,7 +774,7 @@ function render(keep = false) {
   $('#btn-locate').addEventListener('click', () => locate(false));
   window.addEventListener('hashchange', () => { S.selecting = false; S.select.clear(); render(); });
   window.addEventListener('resize', () => { setSnap(snap, false); M.resize(); });
-  if (!location.hash) location.hash = '#/';
+  if (!location.hash || (location.hash === '#/rec' && !rec)) location.hash = '#/';
   render();
   navigator.permissions?.query({ name: 'geolocation' }).then(s => { if (s.state === 'granted') locate(true); }).catch(() => {});
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -720,7 +782,7 @@ function render(keep = false) {
 
 // ---------------------------------------------------------------- motion helpers
 (function motion() {
-  const SEL = '.btn, .chip, .round, .item, .seg button, #dock .tabs a, .recbtn, .avatar, .start, .monthbar button, .vehicle, .ride, .back, .chipbtn';
+  const SEL = '.btn, .chip, .round, .item, .seg button, #dock .tabs a, .avatar, .start-lg, .vehpill, .lastcard, .monthbar button, .vehicle, .ride, .back, .chipbtn';
   document.addEventListener('pointerdown', e => {
     const el = e.target.closest(SEL);
     if (!el || el.matches('[disabled]')) return;

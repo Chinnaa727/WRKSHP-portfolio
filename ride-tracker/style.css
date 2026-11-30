@@ -306,3 +306,63 @@ select:focus, .btn:focus-visible, a:focus-visible, button:focus-visible { outlin
 .more[open] summary .chev { transform: rotate(90deg); }
 .more-body { animation: rise .5s var(--smooth) both; padding-bottom: 6px; }
 .chip#menu { padding: 0 12px; letter-spacing: 1px; font-size: 11px; }
+
+/* =====================================================================
+   Redesign: two modes.
+   page = a plain black page (Ride, Rides, Stats, Garage, Settings)
+   map  = full-screen map with a sheet (a ride, and live recording)
+   ===================================================================== */
+body.page #map, body.page #topbar { visibility: hidden; }
+body.page #sheet { top: 0; height: 100dvh !important; width: min(100%, 520px); border-radius: 0; background: #000; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; transition: none !important; }
+body.page .grab { display: none; }
+body.page #sheet-body { padding: calc(var(--safe-t) + 14px) 20px calc(128px + var(--safe-b)); }
+body.page .leaflet-control-attribution { display: none; }
+.sheet-head h1 { letter-spacing: -.03em; }
+
+/* ---------- tab bar (four tabs, no separate record button) ---------- */
+#dock { flex-direction: column; justify-content: flex-end; align-items: center; gap: 10px; }
+#dock .tabs a { min-width: 76px; }
+#livebar { display: none; align-items: center; gap: 10px; height: 44px; padding: 0 18px; border-radius: 99px; background: rgba(30, 30, 32, .86); backdrop-filter: blur(40px) saturate(1.8); -webkit-backdrop-filter: blur(40px) saturate(1.8); box-shadow: 0 0 0 1px rgba(70, 182, 227, .35) inset, 0 8px 24px rgba(0, 0, 0, .5); font-size: 14px; font-weight: 600; }
+#livebar.show { display: inline-flex; animation: rise .5s var(--spring) both; }
+#livebar .lb-l { color: var(--blue-hi); }
+#livebar .lb-d { margin-left: 4px; }
+#livebar .lb-t { color: var(--grey); font-weight: 500; }
+.recbtn { display: none; }
+
+/* ---------- Home ---------- */
+.home-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 0 8px; }
+.logo { display: inline-flex; align-items: center; gap: 8px; font-size: 21px; font-weight: 600; letter-spacing: -.03em; }
+.logo svg { width: 20px; height: 20px; fill: var(--blue-hi); }
+.week { margin-top: 10px; }
+.week-n { font-size: 44px; font-weight: 600; letter-spacing: -.035em; line-height: 1.05; margin-top: 2px; }
+.week-n .unit { font-size: 18px; letter-spacing: 0; }
+.pulse { width: 100%; height: auto; display: block; overflow: visible; margin-top: 6px; }
+.pulse .line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.6s cubic-bezier(.45, 0, .2, 1) .3s forwards; }
+.pulse .area { animation: fadein .8s ease .9s both; opacity: 0; }
+.startwrap { display: grid; justify-items: center; text-align: center; margin: 26px 0 8px; }
+.start-lg { position: relative; width: 168px; height: 168px; border-radius: 50%; border: 0; background: radial-gradient(circle at 50% 30%, #35b0de, var(--blue) 75%); color: #fff; font-size: 26px; font-weight: 600; letter-spacing: -.02em; box-shadow: 0 18px 60px rgba(31, 143, 189, .45), inset 0 1px 0 rgba(255, 255, 255, .25); transition: transform .4s var(--spring), box-shadow .3s; }
+.start-lg::before { content: ''; position: absolute; inset: -14px; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 62%, rgba(70, 182, 227, .6) 100%); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px)); mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px)); animation: spin 5s linear infinite; }
+.start-lg::after { content: ''; position: absolute; inset: -14px; border-radius: 50%; border: 1px solid rgba(70, 182, 227, .18); }
+@keyframes spin { to { transform: rotate(360deg); } }
+.start-lg:active { transform: scale(.94); transition-duration: .08s; }
+.vehpill { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px 0 16px; margin-top: 30px; background: var(--fill); border: 0; border-radius: 99px; font-size: 15px; font-weight: 500; position: relative; transition: transform .4s var(--spring), opacity .2s; }
+.vehpill:active { transform: scale(.96); opacity: .7; transition-duration: .08s; }
+.vehpill .caret { width: 6px; height: 6px; border-right: 2px solid var(--grey); border-bottom: 2px solid var(--grey); transform: rotate(45deg) translate(-1px, -1px); }
+.gpsline { display: inline-flex; align-items: center; gap: 7px; margin-top: 12px; font-size: 13px; color: var(--grey); }
+.startwrap .hint { margin-top: 12px; }
+.lastcard { display: block; margin-top: 22px; padding: 14px 14px 16px; background: var(--fill); border-radius: 22px; transition: transform .4s var(--spring), background-color .2s; }
+.lastcard:active { transform: scale(.985); background: var(--fill-2); transition-duration: .08s; }
+.lc-top { display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px 10px; }
+.lc-when { font-size: 13px; color: var(--grey); }
+.rc { border-radius: 14px; background-color: #050505; background-image: radial-gradient(rgba(255, 255, 255, .09) 1px, transparent 1px); background-size: 16px 16px; padding: 2px; overflow: hidden; }
+.rc svg { width: 100%; height: auto; display: block; }
+.rc .core { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.6s cubic-bezier(.45, 0, .2, 1) .4s forwards; }
+.lc-stats { display: flex; align-items: baseline; gap: 14px; padding: 12px 4px 0; color: var(--grey); font-size: 15px; }
+.lc-stats b { font-size: 26px; font-weight: 600; letter-spacing: -.02em; color: var(--text); margin-right: auto; }
+.lc-stats b small { font-size: 13px; color: var(--grey); font-weight: 500; margin-left: 4px; letter-spacing: 0; }
+
+/* ---------- Rides grouped by month ---------- */
+.month-h { display: flex; justify-content: space-between; align-items: baseline; margin: 22px 0 2px; font-size: 13px; color: var(--grey); }
+.month-h span:first-child { font-size: 15px; font-weight: 600; color: var(--text-2); letter-spacing: -.01em; }
+.sheet-head + .month-h { margin-top: 4px; }
+@media (prefers-reduced-motion: reduce) { .start-lg::before { animation: none; } .pulse .line, .rc .core { stroke-dashoffset: 0; } .pulse .area { opacity: 1; } }
