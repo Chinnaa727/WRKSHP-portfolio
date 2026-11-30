@@ -80,11 +80,11 @@ function traceSvg(points, { w = 400, h = 300, pad = 24, thumb = false } = {}) {
   const a = xy[0], b = xy[xy.length - 1];
   const sw = thumb ? 2 : 3.5;
   return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Route trace" class="${thumb ? '' : 'trace'}">
-    <g stroke="#101826" stroke-width="1" fill="none">${grid}</g>
-    ${xy.length > 1 ? `<path d="${d}" fill="none" stroke="#2f7bff" stroke-opacity=".28" stroke-width="${sw * 3}" stroke-linejoin="round" stroke-linecap="round"/>
-    <path d="${d}" fill="none" stroke="#5b9bff" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
+    <g stroke="#0d1c24" stroke-width="1" fill="none">${grid}</g>
+    ${xy.length > 1 ? `<path d="${d}" fill="none" stroke="#007ba7" stroke-opacity=".28" stroke-width="${sw * 3}" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="${d}" fill="none" stroke="#3fb0dc" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
     ${a ? `<circle cx="${a[0]}" cy="${a[1]}" r="${thumb ? 3 : 6}" fill="#fff"/>` : ''}
-    ${b && xy.length > 1 ? `<rect x="${b[0] - (thumb ? 3 : 6)}" y="${b[1] - (thumb ? 3 : 6)}" width="${thumb ? 6 : 12}" height="${thumb ? 6 : 12}" fill="#2f7bff"/>` : ''}
+    ${b && xy.length > 1 ? `<rect x="${b[0] - (thumb ? 3 : 6)}" y="${b[1] - (thumb ? 3 : 6)}" width="${thumb ? 6 : 12}" height="${thumb ? 6 : 12}" fill="#007ba7"/>` : ''}
   </svg>`;
 }
 
@@ -102,11 +102,11 @@ function cardBase(ctx, W, H, img) {
     ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
     ctx.fillStyle = 'rgba(0,0,0,.62)'; ctx.fillRect(0, 0, W, H);
   } else {
-    ctx.strokeStyle = '#0d1524'; ctx.lineWidth = 2;
+    ctx.strokeStyle = '#0b171d'; ctx.lineWidth = 2;
     for (let x = 0; x <= W; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
     for (let y = 0; y <= H; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
   }
-  ctx.fillStyle = '#2f7bff'; ctx.fillRect(0, 0, W, 10);
+  ctx.fillStyle = '#007ba7'; ctx.fillRect(0, 0, W, 10);
 }
 function txt(ctx, s, x, y, { size = 40, weight = 500, color = '#fff', align = 'left', font = FONT_MONO, spacing = 0 } = {}) {
   ctx.font = `${weight} ${size}px ${font}`;
@@ -121,20 +121,20 @@ function drawRoute(ctx, points, box) {
   ctx.save(); ctx.translate(box.x, box.y);
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   const path = () => { ctx.beginPath(); xy.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); };
-  ctx.shadowColor = '#2f7bff'; ctx.shadowBlur = 40; ctx.strokeStyle = 'rgba(47,123,255,.55)'; ctx.lineWidth = 22; path(); ctx.stroke();
-  ctx.shadowBlur = 0; ctx.strokeStyle = '#5b9bff'; ctx.lineWidth = 9; path(); ctx.stroke();
+  ctx.shadowColor = '#007ba7'; ctx.shadowBlur = 40; ctx.strokeStyle = 'rgba(0,123,167,.6)'; ctx.lineWidth = 22; path(); ctx.stroke();
+  ctx.shadowBlur = 0; ctx.strokeStyle = '#3fb0dc'; ctx.lineWidth = 9; path(); ctx.stroke();
   const a = xy[0], b = xy[xy.length - 1];
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(a[0], a[1], 15, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#2f7bff'; ctx.fillRect(b[0] - 15, b[1] - 15, 30, 30);
+  ctx.fillStyle = '#007ba7'; ctx.fillRect(b[0] - 15, b[1] - 15, 30, 30);
   ctx.restore();
 }
 function statBlock(ctx, items, y) {
   const W = 1080, colW = (W - 160) / items.length;
   items.forEach((it, i) => {
     const x = 80 + i * colW;
-    txt(ctx, it.label, x, y, { size: 26, color: '#8a94a8', spacing: 4 });
+    txt(ctx, it.label, x, y, { size: 26, color: '#8c9aa3', spacing: 4 });
     txt(ctx, it.value, x, y + 62, { size: 52, weight: 700 });
-    if (it.unit) { ctx.font = `700 52px ${FONT_MONO}`; const w = ctx.measureText(it.value).width; txt(ctx, it.unit, x + w + 10, y + 62, { size: 26, color: '#8a94a8' }); }
+    if (it.unit) { ctx.font = `700 52px ${FONT_MONO}`; const w = ctx.measureText(it.value).width; txt(ctx, it.unit, x + w + 10, y + 62, { size: 26, color: '#8c9aa3' }); }
   });
 }
 async function renderRideCard(canvas, ride, vehicle, img) {
@@ -143,9 +143,9 @@ async function renderRideCard(canvas, ride, vehicle, img) {
   canvas.width = W; canvas.height = H;
   cardBase(ctx, W, H, img);
   txt(ctx, APP, 80, 110, { size: 34, weight: 700, spacing: 10 });
-  txt(ctx, L.fmtDate(ride.startedAt), W - 80, 110, { size: 28, color: '#8a94a8', align: 'right', spacing: 3 });
+  txt(ctx, L.fmtDate(ride.startedAt), W - 80, 110, { size: 28, color: '#8c9aa3', align: 'right', spacing: 3 });
   drawRoute(ctx, ride.points, { x: 60, y: 170, w: 960, h: 600 });
-  txt(ctx, L.fmtDist(ride.distanceM, u), 80, 960, { size: 200, weight: 700, color: '#5b9bff' });
+  txt(ctx, L.fmtDist(ride.distanceM, u), 80, 960, { size: 200, weight: 700, color: '#3fb0dc' });
   ctx.font = `700 200px ${FONT_MONO}`; const dw = ctx.measureText(L.fmtDist(ride.distanceM, u)).width;
   txt(ctx, L.unitDist(u).toUpperCase(), 100 + dw, 960, { size: 56, color: '#fff', weight: 600 });
   statBlock(ctx, [
@@ -153,7 +153,7 @@ async function renderRideCard(canvas, ride, vehicle, img) {
     { label: 'AVG', value: L.fmtSpeed(ride.avgSpeedMs, u), unit: L.unitSpeed(u) },
     { label: 'TOP', value: L.fmtSpeed(ride.topSpeedMs, u), unit: L.unitSpeed(u) },
   ], 1060);
-  txt(ctx, vehicle ? vehicleName(vehicle).toUpperCase() : ride.name.toUpperCase(), 80, 1262, { size: 30, color: '#8a94a8', spacing: 4 });
+  txt(ctx, vehicle ? vehicleName(vehicle).toUpperCase() : ride.name.toUpperCase(), 80, 1262, { size: 30, color: '#8c9aa3', spacing: 4 });
 }
 async function renderPostcard(canvas, rides, y, m) {
   await fontsReady();
@@ -165,14 +165,14 @@ async function renderPostcard(canvas, rides, y, m) {
   txt(ctx, APP + ' // POSTCARD', 80, 110, { size: 30, weight: 700, spacing: 8 });
   txt(ctx, `${L.monthName(m)} ${y}`, 80, 250, { size: 130, weight: 700 });
   drawRoute(ctx, longest.points, { x: 60, y: 300, w: 960, h: 560 });
-  txt(ctx, 'LONGEST RIDE', 80, 890, { size: 24, color: '#8a94a8', spacing: 4 });
-  txt(ctx, `${L.fmtDist(longest.distanceM, u)} ${L.unitDist(u).toUpperCase()}`, 80, 940, { size: 44, weight: 700, color: '#5b9bff' });
+  txt(ctx, 'LONGEST RIDE', 80, 890, { size: 24, color: '#8c9aa3', spacing: 4 });
+  txt(ctx, `${L.fmtDist(longest.distanceM, u)} ${L.unitDist(u).toUpperCase()}`, 80, 940, { size: 44, weight: 700, color: '#3fb0dc' });
   statBlock(ctx, [
     { label: 'RIDES', value: String(rides.length) },
     { label: 'DISTANCE', value: L.fmtDist(dist, u), unit: L.unitDist(u) },
     { label: 'MOVING', value: L.fmtDur(time) },
   ], 1060);
-  txt(ctx, `TOP SPEED ${L.fmtSpeed(Math.max(...rides.map(r => r.topSpeedMs)), u)} ${L.unitSpeed(u).toUpperCase()}`, 80, 1262, { size: 30, color: '#8a94a8', spacing: 4 });
+  txt(ctx, `TOP SPEED ${L.fmtSpeed(Math.max(...rides.map(r => r.topSpeedMs)), u)} ${L.unitSpeed(u).toUpperCase()}`, 80, 1262, { size: 30, color: '#8c9aa3', spacing: 4 });
 }
 async function shareCanvas(canvas, name) {
   const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));

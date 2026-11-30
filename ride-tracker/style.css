@@ -1,14 +1,14 @@
 :root {
   --bg: #000;
-  --panel: #0a0e16;
-  --panel-2: #0f1522;
-  --line: #1b2436;
-  --blue: #2f7bff;
-  --blue-hi: #5b9bff;
-  --blue-dim: #12294f;
+  --panel: #060d11;
+  --panel-2: #0b171d;
+  --line: #16303b;
+  --blue: #007ba7;
+  --blue-hi: #3fb0dc;
+  --blue-dim: #072a38;
   --text: #fff;
-  --grey: #8a94a8;
-  --grey-dim: #566074;
+  --grey: #8c9aa3;
+  --grey-dim: #55646d;
   --danger: #ff5d6c;
   --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
   --sans: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
