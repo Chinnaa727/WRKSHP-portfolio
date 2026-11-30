@@ -122,13 +122,15 @@ export function fmtClock(s) {
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 export const monthName = m => MONTHS[m];
+const MONTHS_FRIENDLY = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const monthShort = m => MONTHS_FRIENDLY[m];
 export function rideTitle(ts) {
   const d = new Date(ts);
   return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
 }
 export function fmtDate(ts) {
   const d = new Date(ts);
-  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  return `${d.getDate()} ${MONTHS_FRIENDLY[d.getMonth()]} ${d.getFullYear()}`;
 }
 export function fmtTime(ts) {
   const d = new Date(ts);

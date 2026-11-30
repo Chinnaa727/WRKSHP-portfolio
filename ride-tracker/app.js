@@ -73,8 +73,8 @@ async function choose(title, items) {
 
 // ---------------------------------------------------------------- drawing
 
-const FONT_MONO = '"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace';
-const FONT_SANS = '"Space Grotesk", system-ui, -apple-system, "Segoe UI", Arial, sans-serif';
+const FONT_MONO = '-apple-system, "SF Pro Display", BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, Arial, sans-serif';
+const FONT_SANS = FONT_MONO;
 async function fontsReady() {
   try {
     await Promise.all([`700 40px "JetBrains Mono"`, `500 40px "JetBrains Mono"`, `600 40px "Space Grotesk"`].map(f => document.fonts.load(f)));
@@ -117,7 +117,7 @@ function statBlock(ctx, items, y) {
   const W = 1080, colW = (W - 160) / items.length;
   items.forEach((it, i) => {
     const x = 80 + i * colW;
-    txt(ctx, it.label, x, y, { size: 26, color: '#8c9aa3', spacing: 4 });
+    txt(ctx, it.label, x, y, { size: 28, color: '#98989f' });
     txt(ctx, it.value, x, y + 62, { size: 52, weight: 700 });
     if (it.unit) { ctx.font = `700 52px ${FONT_MONO}`; const w = ctx.measureText(it.value).width; txt(ctx, it.unit, x + w + 10, y + 62, { size: 26, color: '#8c9aa3' }); }
   });
@@ -127,18 +127,18 @@ async function renderRideCard(canvas, ride, vehicle, img) {
   const W = 1080, H = 1350, u = S.units, ctx = canvas.getContext('2d');
   canvas.width = W; canvas.height = H;
   cardBase(ctx, W, H, img);
-  txt(ctx, APP, 80, 110, { size: 34, weight: 700, spacing: 10 });
+  txt(ctx, APP, 80, 110, { size: 38, weight: 700 });
   txt(ctx, L.fmtDate(ride.startedAt), W - 80, 110, { size: 28, color: '#8c9aa3', align: 'right', spacing: 3 });
   drawRoute(ctx, ride.points, { x: 60, y: 170, w: 960, h: 600 });
   txt(ctx, L.fmtDist(ride.distanceM, u), 80, 960, { size: 200, weight: 600, color: '#e4e4e4' });
   ctx.font = `700 200px ${FONT_MONO}`; const dw = ctx.measureText(L.fmtDist(ride.distanceM, u)).width;
-  txt(ctx, L.unitDist(u).toUpperCase(), 100 + dw, 960, { size: 56, color: '#fff', weight: 600 });
+  txt(ctx, L.unitDist(u), 100 + dw, 960, { size: 60, color: '#98989f', weight: 600 });
   statBlock(ctx, [
-    { label: 'MOVING', value: L.fmtDur(ride.movingTimeS) },
-    { label: 'AVG', value: L.fmtSpeed(ride.avgSpeedMs, u), unit: L.unitSpeed(u) },
-    { label: 'TOP', value: L.fmtSpeed(ride.topSpeedMs, u), unit: L.unitSpeed(u) },
+    { label: 'Moving', value: L.fmtDur(ride.movingTimeS) },
+    { label: 'Average', value: L.fmtSpeed(ride.avgSpeedMs, u), unit: L.unitSpeed(u) },
+    { label: 'Top', value: L.fmtSpeed(ride.topSpeedMs, u), unit: L.unitSpeed(u) },
   ], 1060);
-  txt(ctx, vehicle ? vehicleName(vehicle).toUpperCase() : ride.name.toUpperCase(), 80, 1262, { size: 30, color: '#8c9aa3', spacing: 4 });
+  txt(ctx, vehicle ? vehicleName(vehicle) : ride.name, 80, 1262, { size: 32, color: '#98989f' });
 }
 async function renderPostcard(canvas, rides, y, m) {
   await fontsReady();
@@ -147,17 +147,17 @@ async function renderPostcard(canvas, rides, y, m) {
   cardBase(ctx, W, H, null);
   const dist = rides.reduce((s, r) => s + r.distanceM, 0), time = rides.reduce((s, r) => s + r.movingTimeS, 0);
   const longest = rides.reduce((a, r) => (!a || r.distanceM > a.distanceM ? r : a), null);
-  txt(ctx, APP + ' // POSTCARD', 80, 110, { size: 30, weight: 700, spacing: 8 });
-  txt(ctx, `${L.monthName(m)} ${y}`, 80, 250, { size: 130, weight: 700 });
+  txt(ctx, APP + ' · Monthly postcard', 80, 110, { size: 32, weight: 600 });
+  txt(ctx, `${L.monthShort(m)} ${y}`, 80, 250, { size: 130, weight: 700 });
   drawRoute(ctx, longest.points, { x: 60, y: 300, w: 960, h: 560 });
-  txt(ctx, 'LONGEST RIDE', 80, 890, { size: 24, color: '#8c9aa3', spacing: 4 });
-  txt(ctx, `${L.fmtDist(longest.distanceM, u)} ${L.unitDist(u).toUpperCase()}`, 80, 940, { size: 44, weight: 600, color: '#e4e4e4' });
+  txt(ctx, 'Longest ride', 80, 890, { size: 28, color: '#98989f' });
+  txt(ctx, `${L.fmtDist(longest.distanceM, u)} ${L.unitDist(u)}`, 80, 940, { size: 44, weight: 600, color: '#e4e4e4' });
   statBlock(ctx, [
-    { label: 'RIDES', value: String(rides.length) },
-    { label: 'DISTANCE', value: L.fmtDist(dist, u), unit: L.unitDist(u) },
-    { label: 'MOVING', value: L.fmtDur(time) },
+    { label: 'Rides', value: String(rides.length) },
+    { label: 'Distance', value: L.fmtDist(dist, u), unit: L.unitDist(u) },
+    { label: 'Moving', value: L.fmtDur(time) },
   ], 1060);
-  txt(ctx, `TOP SPEED ${L.fmtSpeed(Math.max(...rides.map(r => r.topSpeedMs)), u)} ${L.unitSpeed(u).toUpperCase()}`, 80, 1262, { size: 30, color: '#8c9aa3', spacing: 4 });
+  txt(ctx, `Top speed ${L.fmtSpeed(Math.max(...rides.map(r => r.topSpeedMs)), u)} ${L.unitSpeed(u)}`, 80, 1262, { size: 32, color: '#98989f' });
 }
 async function shareCanvas(canvas, name) {
   const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
@@ -420,7 +420,7 @@ function ridesView() {
       <div style="min-width:0"><div class="rd-title">${L.esc(L.rideDay(r.startedAt, now))}</div>
         <div class="rd-time">${L.fmtClock12(r.startedAt)} – ${L.fmtClock12(r.endedAt)}</div>
         <div class="rd-meta">${L.fmtDist(r.distanceM, u)} ${L.unitDist(u)} · ${L.fmtDur(r.movingTimeS)}${v ? ' · ' + L.esc(vehicleName(v)) : ''}</div></div>
-      <div class="rd-speed"><b>${Math.round(+L.fmtSpeed(r.topSpeedMs, u))}</b><span>${L.unitSpeed(u).toUpperCase()}</span></div></a></li>`;
+      <div class="rd-speed"><b>${Math.round(+L.fmtSpeed(r.topSpeedMs, u))}</b><span>${L.unitSpeed(u)}</span></div></a></li>`;
   }).join('');
   const n = S.select.size;
   return `<div class="sheet-head"><h1>Rides</h1>${headRight(S.rides.length ? `<button class="chip ${S.selecting ? 'on' : ''}" id="selbtn">${S.selecting ? 'Done' : 'Select'}</button>` : '')}</div>
@@ -494,7 +494,7 @@ function recView() {
     return `<div class="sheet-head"><h1>Record</h1>${headRight()}</div>
     <div class="rec-idle">
       <a class="chipbtn" href="#/garage"><span class="dot ${veh ? 'on' : ''}"></span>${veh ? L.esc(vehicleName(veh)) : 'Add a vehicle'}</a>
-      <button class="start" id="start" aria-label="Start ride">START</button>
+      <button class="start" id="start" aria-label="Start ride">Start</button>
       <p class="hint"><b>Keep this screen on</b> and the app open while riding. A phone browser stops tracking when the screen locks.${S.gps === 'denied' ? '<br><br><b>Location is blocked.</b> Allow it in your browser or site settings, then try again.' : ''}</p>
     </div>`;
   }
@@ -553,12 +553,12 @@ function statsView() {
   const t = L.lifetime(S.rides), u = S.units;
   const o = L.odometer(u === 'mi' ? t.distanceM / L.MI : t.distanceM / L.KM);
   const first = S.rides.length ? new Date(Math.min(...S.rides.map(r => r.startedAt))) : null;
-  const since = first ? `since ${L.monthName(first.getMonth())} ${first.getFullYear()}` : 'start riding to fill this in';
+  const since = first ? `Since ${L.monthShort(first.getMonth())} ${first.getFullYear()}` : 'Start riding to fill this in';
   const reel = (d, i) => `<span class="reel" style="--d:${d};--i:${i}">${'0123456789'.split('').map(n => `<b>${n}</b>`).join('')}</span>`;
   const tiles = o.int.map((d, i) => `<span class="t ${i < o.lead ? 'lead' : ''}">${reel(d, i)}</span>`).join('') + '<span class="pt">.</span>' + `<span class="t dec">${reel(o.dec, 6)}</span>`;
   const { y, m } = S.cardMonth, n = L.ridesInMonth(S.rides, y, m).length;
   return `<div class="sheet-head"><h1>Stats</h1>${headRight()}</div>
-  <div class="atlas">Personal atlas · ${since}</div>
+  <div class="atlas">${since}</div>
   <h2 class="atlas-title">Logbook</h2>
   <div class="odo" role="img" aria-label="Total distance ${L.fmtDist(t.distanceM, u)} ${L.unitDist(u)}">${tiles}</div>
   <div class="odo-foot"><span>${L.unitDist(u)}</span><span>${t.aroundWorld.toFixed(1)}× around the world</span></div>
@@ -568,7 +568,7 @@ function statsView() {
     <div class="card"><div class="eyebrow">Longest</div><div class="v">${t.longest ? L.fmtDist(t.longest.distanceM, u) : '–'}<small>${L.unitDist(u)}</small></div></div>
     <div class="card"><div class="eyebrow">Fastest</div><div class="v">${t.fastest ? L.fmtSpeed(t.fastest.topSpeedMs, u) : '–'}<small>${L.unitSpeed(u)}</small></div></div>
   </div>
-  <div class="group"><a class="item" href="#/cards"><span>Monthly postcard<br><span class="muted" style="font-size:13px">${L.monthName(m)} ${y} · ${n} of ${L.POSTCARD_MIN} rides</span></span><span class="chev">›</span></a></div>`;
+  <div class="group"><a class="item" href="#/cards"><span>Monthly postcard<br><span class="muted" style="font-size:13px">${L.monthShort(m)} ${y} · ${n} of ${L.POSTCARD_MIN} rides</span></span><span class="chev">›</span></a></div>`;
 }
 function bindStats() {
   $('#avatar')?.addEventListener('click', () => { location.hash = '#/settings'; });
@@ -609,7 +609,7 @@ function cardsView() {
   const { y, m } = S.cardMonth, rs = L.ridesInMonth(S.rides, y, m), ok = rs.length >= L.POSTCARD_MIN;
   return `<div class="sheet-head"><a class="back" href="#/stats">Stats</a></div>
   <h1 style="font-size:30px;margin:0;font-weight:700;letter-spacing:-.02em">Postcards</h1><div class="sub">A shareable summary of the month, unlocked at ${L.POSTCARD_MIN} rides.</div>
-  <div class="monthbar" style="margin-top:16px"><button id="prev" aria-label="Previous month">‹</button><div class="m">${L.monthName(m)} ${y}</div><button id="next" aria-label="Next month">›</button></div>
+  <div class="monthbar" style="margin-top:16px"><button id="prev" aria-label="Previous month">‹</button><div class="m">${L.monthShort(m)} ${y}</div><button id="next" aria-label="Next month">›</button></div>
   ${ok ? `<canvas id="pc" class="cv"></canvas><div class="row"><button class="btn primary block" id="share">Share / save</button></div>`
        : `<div class="empty" style="margin-top:16px"><div class="num" style="font-size:44px;color:var(--blue-hi)">${rs.length} / ${L.POSTCARD_MIN}</div><div style="margin-top:8px">Make ${L.POSTCARD_MIN} rides in a month to unlock its postcard.</div></div>`}`;
 }
