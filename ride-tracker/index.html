@@ -31,13 +31,14 @@
 </section>
 
 <nav id="dock" aria-label="Main">
+  <a id="livebar" href="#/rec" aria-label="Return to the recording"><span class="dot rec"></span><span class="lb-l">Recording</span><span class="lb-d num"></span><span class="lb-t num"></span></a>
   <div class="tabs">
     <i class="ind" aria-hidden="true"></i>
-    <a href="#/" data-tab="rides"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Rides</span></a>
-    <a href="#/garage" data-tab="garage"><svg viewBox="0 0 24 24"><circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l3.5-7.5h5L18 16M9.5 8.5 12.5 16M13.5 5.5h2.5"/></svg><span>Garage</span></a>
+    <a href="#/" data-tab="ride"><svg viewBox="0 0 24 24"><path d="M12 3.5 19 20l-7-3.8L5 20z"/></svg><span>Ride</span></a>
+    <a href="#/rides" data-tab="history"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Rides</span></a>
     <a href="#/stats" data-tab="stats"><svg viewBox="0 0 24 24"><path d="M5 20v-6M12 20V6M19 20v-10"/></svg><span>Stats</span></a>
+    <a href="#/garage" data-tab="garage"><svg viewBox="0 0 24 24"><circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l3.5-7.5h5L18 16M9.5 8.5 12.5 16M13.5 5.5h2.5"/></svg><span>Garage</span></a>
   </div>
-  <a class="recbtn" id="recbtn" href="#/rec" aria-label="Record a ride"><i></i></a>
 </nav>
 
 <script src="vendor/leaflet/leaflet.js"></script>

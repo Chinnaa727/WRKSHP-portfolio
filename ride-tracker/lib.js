@@ -233,3 +233,6 @@ export function initials(name) {
   if (!w.length) return 'V';
   return (w[0][0] + (w[1] ? w[1][0] : '')).toUpperCase();
 }
+
+const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export const monthLong = m => MONTHS_LONG[m];
