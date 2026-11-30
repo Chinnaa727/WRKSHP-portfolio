@@ -53,4 +53,18 @@ assert.equal(L.fmtDist(1500), '1.50'); assert.equal(L.fmtDist(15000), '15.0'); a
 assert.equal(L.fmtDur(3725), '1h 02m'); assert.equal(L.fmtDur(125), '2:05'); assert.equal(L.fmtClock(3725), '01:02:05');
 assert.equal(L.fmtSpeed(10), '36.0'); assert.equal(L.fmtSpeed(10, 'mi'), '22.4');
 assert.ok(L.toGpx(demo).includes('<trkpt'));
+
+// design-pass helpers
+assert.equal(L.rideName(new Date(2026, 10, 3, 7).getTime()), 'Morning ride');
+assert.equal(L.rideName(new Date(2026, 10, 3, 14).getTime()), 'Afternoon ride');
+assert.equal(L.rideName(new Date(2026, 10, 3, 19).getTime()), 'Evening ride');
+assert.equal(L.rideName(new Date(2026, 10, 3, 23).getTime()), 'Night ride');
+assert.equal(L.fmtShort(new Date(2026, 10, 30, 9).getTime()), 'Mon 30 Nov');
+const now = new Date(2026, 10, 30, 12).getTime();
+const wk = L.lastDays([{ startedAt: now - 3600e3, distanceM: 5000 }, { startedAt: now - 2 * 86400e3, distanceM: 2000 }, { startedAt: now - 9 * 86400e3, distanceM: 999 }], 7, now);
+assert.equal(wk.length, 7); assert.ok(wk[6].isToday && wk[6].distanceM === 5000 && wk[4].distanceM === 2000);
+assert.equal(wk.reduce((s, d) => s + d.distanceM, 0), 7000);
+const prof = L.speedProfile(pts.slice(0, 61), 20);
+assert.ok(prof.length > 5 && prof.length <= 61 && prof.every(v => Math.abs(v - 10) < 0.5), 'profile ' + prof.slice(0, 3));
+assert.deepEqual(L.speedProfile(pts.slice(0, 2)), []);
 console.log('lib tests passed');

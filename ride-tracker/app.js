@@ -69,22 +69,15 @@ async function choose(title, items) {
 }
 
 // ---------------------------------------------------------------- drawing
-function traceSvg(points, { w = 400, h = 300, pad = 24, thumb = false } = {}) {
+function traceSvg(points, { w = 400, h = 300, pad = 28, thumb = false } = {}) {
   const xy = L.project(points, w, h, pad);
-  let grid = '';
-  if (!thumb) {
-    for (let x = 0; x <= w; x += 40) grid += `<path d="M${x} 0V${h}" />`;
-    for (let y = 0; y <= h; y += 40) grid += `<path d="M0 ${y}H${w}" />`;
-  }
-  const d = L.pathD(xy);
-  const a = xy[0], b = xy[xy.length - 1];
-  const sw = thumb ? 2 : 3.5;
+  const d = L.pathD(xy), a = xy[0], b = xy[xy.length - 1];
+  const sw = thumb ? 2.5 : 4, r = thumb ? 3.5 : 7, ring = thumb ? 1.5 : 2.5;
   return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Route trace" class="${thumb ? '' : 'trace'}">
-    <g stroke="#0d1c24" stroke-width="1" fill="none">${grid}</g>
-    ${xy.length > 1 ? `<path d="${d}" fill="none" stroke="#007ba7" stroke-opacity=".28" stroke-width="${sw * 3}" stroke-linejoin="round" stroke-linecap="round"/>
+    ${xy.length > 1 ? `<path d="${d}" fill="none" stroke="#007ba7" stroke-opacity=".3" stroke-width="${sw * 3}" stroke-linejoin="round" stroke-linecap="round"/>
     <path d="${d}" fill="none" stroke="#3fb0dc" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
-    ${a ? `<circle cx="${a[0]}" cy="${a[1]}" r="${thumb ? 3 : 6}" fill="#fff"/>` : ''}
-    ${b && xy.length > 1 ? `<rect x="${b[0] - (thumb ? 3 : 6)}" y="${b[1] - (thumb ? 3 : 6)}" width="${thumb ? 6 : 12}" height="${thumb ? 6 : 12}" fill="#007ba7"/>` : ''}
+    ${a ? `<circle cx="${a[0]}" cy="${a[1]}" r="${r}" fill="#000" stroke="#fff" stroke-width="${ring}"/>` : ''}
+    ${b && xy.length > 1 ? `<circle cx="${b[0]}" cy="${b[1]}" r="${r}" fill="#3fb0dc" stroke="#000" stroke-width="${ring}"/>` : ''}
   </svg>`;
 }
 
@@ -256,7 +249,7 @@ async function finishRide(r) {
     toast('Ride too short to save'); return render();
   }
   const endedAt = r.points[r.points.length - 1].t;
-  const ride = { id: L.uid(), name: `${L.rideTitle(r.startedAt)} · ${L.fmtTime(r.startedAt)}`, startedAt: r.startedAt, endedAt, vehicleId: r.vehicleId, points: r.points, ...stats };
+  const ride = { id: L.uid(), name: L.rideName(r.startedAt), startedAt: r.startedAt, endedAt, vehicleId: r.vehicleId, points: r.points, ...stats };
   await saveRide(ride);
   location.hash = `#/ride/${ride.id}`;
 }
@@ -278,60 +271,98 @@ function updateLive() {
 
 // ---------------------------------------------------------------- views
 function statusHtml() {
-  const label = rec ? (rec.paused ? 'PAUSED' : 'REC') : ({ idle: 'READY', searching: 'GPS…', locked: 'GPS LOCK', denied: 'NO GPS', unsupported: 'NO GPS' }[S.gps]);
+  const label = rec ? (rec.paused ? 'Paused' : 'Recording') : ({ idle: 'Ready', searching: 'Finding GPS', locked: 'GPS locked', denied: 'No GPS', unsupported: 'No GPS' }[S.gps]);
   const cls = rec && !rec.paused ? 'rec' : S.gps === 'locked' ? 'on' : '';
-  return `<span class="dot ${cls}"></span><span>${label}</span>`;
+  return `<span class="dot ${cls}"></span>${label}`;
 }
+const stat = (label, v) => `<div class="stat"><div class="eyebrow">${label}</div><div class="v num">${v}</div></div>`;
 function updateStatus() { const n = $('#status'); if (n) n.innerHTML = statusHtml(); }
+
+
+// ---- charts (single series: one hue, thin rounded bars, one direct label, readout on tap)
+function weekChart() {
+  const u = S.units, days = L.lastDays(S.rides, 7);
+  const total = days.reduce((a, d) => a + d.distanceM, 0), max = Math.max(...days.map(d => d.distanceM), 1);
+  const W = 320, H = 116, bw = 30, gap = (W - 7 * bw) / 6, base = 88, top = 24;
+  let bars = '', labels = '';
+  days.forEach((d, i) => {
+    const x = i * (bw + gap), h = d.distanceM > 0 ? Math.max(6, (d.distanceM / max) * (base - top)) : 0, y = base - h;
+    if (h > 0) bars += `<path d="M${x} ${base}V${y + 5}Q${x} ${y} ${x + 5} ${y}H${x + bw - 5}Q${x + bw} ${y} ${x + bw} ${y + 5}V${base}Z" fill="${d.isToday ? '#3fb0dc' : '#007ba7'}" fill-opacity="${d.isToday ? 1 : 0.8}"/>`;
+    else bars += `<rect x="${x}" y="${base - 2}" width="${bw}" height="2" rx="1" fill="rgba(255,255,255,.14)"/>`;
+    if (d.distanceM === max && d.distanceM > 0) bars += `<text x="${x + bw / 2}" y="${y - 7}" text-anchor="middle" class="chart-val">${L.fmtDist(d.distanceM, u)}</text>`;
+    bars += `<rect class="hit" data-i="${i}" x="${x - gap / 2}" y="0" width="${bw + gap}" height="${H}" fill="transparent"/>`;
+    labels += `<text x="${x + bw / 2}" y="108" text-anchor="middle" class="chart-day${d.isToday ? ' today' : ''}">${d.label}</text>`;
+  });
+  const summary = days.map(d => `${d.full}: ${L.fmtDist(d.distanceM, u)} ${L.unitDist(u)}`).join(', ');
+  return `<div class="card wk"><div class="wk-h"><span class="eyebrow">Last 7 days</span><span class="num wk-read" id="wk-read" aria-live="polite">${L.fmtDist(total, u)}<small>${L.unitDist(u)}</small></span></div>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Distance per day, last 7 days. ${summary}"><path d="M0 ${base}H${W}" stroke="rgba(255,255,255,.1)" stroke-width="1"/>${bars}${labels}</svg></div>`;
+}
+function profileSvg(r) {
+  const u = S.units, p = L.speedProfile(r.points, 60);
+  if (p.length < 4) return '';
+  const k = u === 'mi' ? 3.6 / 1.609344 : 3.6, vals = p.map(v => v * k), max = Math.max(...vals, 1);
+  const W = 320, H = 96, pt = 8, pb = 4;
+  const x = i => (i / (vals.length - 1)) * W, y = v => H - pb - (v / max) * (H - pt - pb);
+  const line = vals.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('');
+  return `<div class="card prof"><div class="wk-h"><span class="eyebrow">Speed</span><span class="num wk-read">${max.toFixed(0)}<small>${L.unitSpeed(u)} peak</small></span></div>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Speed across the ride, peak ${max.toFixed(0)} ${L.unitSpeed(u)}"><path d="${line}L${W} ${H - pb}L0 ${H - pb}Z" fill="#007ba7" fill-opacity=".2"/><path d="${line}" fill="none" stroke="#3fb0dc" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M0 ${H - pb}H${W}" stroke="rgba(255,255,255,.12)" stroke-width="1"/></svg>
+    <div class="prof-x"><span>Start</span><span>Finish</span></div></div>`;
+}
 
 function logbookView() {
   const t = L.lifetime(S.rides), u = S.units;
-  const list = S.rides.map(r => `<li><a href="#/ride/${r.id}">${traceSvg(r.points, { w: 56, h: 56, pad: 6, thumb: true })}
-    <div><div class="name">${L.esc(r.name)}</div><div class="meta">${L.fmtDur(r.movingTimeS)} · ${L.fmtSpeed(r.avgSpeedMs, u)} ${L.unitSpeed(u)}</div></div>
-    <div class="dist">${L.fmtDist(r.distanceM, u)}<small class="muted" style="font-size:11px"> ${L.unitDist(u)}</small></div></a></li>`).join('');
-  return `<h1>Logbook</h1>
-  <div class="grid" style="margin-top:12px">
-    <div class="cell hero" style="grid-column:1/-1"><div class="label">Total distance</div><div class="v">${L.fmtDist(t.distanceM, u)}<small>${L.unitDist(u)}</small></div></div>
-    <div class="cell"><div class="label">Rides</div><div class="v">${t.count}</div></div>
-    <div class="cell"><div class="label">Moving time</div><div class="v">${L.fmtDur(t.movingTimeS)}</div></div>
-    <div class="cell"><div class="label">Around the world</div><div class="v">${t.aroundWorld.toFixed(3)}<small>×</small></div></div>
-    <div class="cell"><div class="label">Longest</div><div class="v">${t.longest ? L.fmtDist(t.longest.distanceM, u) : '–'}<small>${L.unitDist(u)}</small></div></div>
-    <div class="cell" style="grid-column:1/-1"><div class="label">Fastest</div><div class="v">${t.fastest ? L.fmtSpeed(t.fastest.topSpeedMs, u) : '–'}<small>${L.unitSpeed(u)}</small></div></div>
+  const list = S.rides.map(r => {
+    return `<li><a href="#/ride/${r.id}">${traceSvg(r.points, { w: 64, h: 64, pad: 9, thumb: true })}
+      <div style="min-width:0"><div class="name">${L.esc(r.name)}</div>
+      <div class="meta">${L.fmtShort(r.startedAt)} · ${L.fmtDur(r.movingTimeS)}</div></div>
+      <div class="dist">${L.fmtDist(r.distanceM, u)}<small>${L.unitDist(u)}</small></div></a></li>`;
+  }).join('');
+  return `<section class="hero"><div class="eyebrow">Total distance</div>
+    <div class="big">${L.fmtDist(t.distanceM, u)}<span class="unit">${L.unitDist(u)}</span></div>
+    <div class="sub">${t.count} ${t.count === 1 ? 'ride' : 'rides'} · ${L.fmtDur(t.movingTimeS)} moving · ${t.aroundWorld.toFixed(3)}× around the world</div></section>
+  <div class="duo">
+    <div class="card"><div class="eyebrow">Longest</div><div class="v">${t.longest ? L.fmtDist(t.longest.distanceM, u) : '–'}<small>${L.unitDist(u)}</small></div></div>
+    <div class="card"><div class="eyebrow">Fastest</div><div class="v">${t.fastest ? L.fmtSpeed(t.fastest.topSpeedMs, u) : '–'}<small>${L.unitSpeed(u)}</small></div></div>
   </div>
-  ${S.rides.length ? `<ul class="rides">${list}</ul>` : `<div class="empty">No rides yet.<div class="row" style="justify-content:center"><a class="btn primary" href="#/rec">Start recording</a><button class="btn ghost" id="sample">Add sample ride</button></div></div>`}`;
+  ${S.rides.length ? weekChart() : ''}
+  ${S.rides.length ? `<h2 class="section">Rides</h2><ul class="list">${list}</ul>`
+    : `<div class="empty"><svg class="glyph" viewBox="0 0 64 64" aria-hidden="true"><path d="M12 44c-6-10 2-26 16-26 8 0 8 10 16 10s10-8 10-8" fill="none" stroke="#3fb0dc" stroke-width="3" stroke-linecap="round"/><circle cx="12" cy="44" r="4" fill="#000" stroke="#fff" stroke-width="2.5"/><circle cx="54" cy="20" r="4" fill="#3fb0dc"/></svg><div style="font-weight:600;color:var(--text);font-size:17px">No rides yet</div><div style="margin-top:4px">Record your first ride, or add a sample to explore.</div><div class="row"><a class="btn primary" href="#/rec">Start recording</a><button class="btn ghost" id="sample">Add sample ride</button></div></div>`}`;
 }
-function bindLogbook() { $('#sample')?.addEventListener('click', addSample); }
+function bindLogbook() {
+  $('#sample')?.addEventListener('click', addSample);
+  const read = $('#wk-read'); if (!read) return;
+  const days = L.lastDays(S.rides, 7), u = S.units, total = days.reduce((a, d) => a + d.distanceM, 0);
+  const home = `${L.fmtDist(total, u)}<small>${L.unitDist(u)}</small>`;
+  let on = -1;
+  root.querySelectorAll('.wk .hit').forEach(h => h.addEventListener('click', () => {
+    const i = +h.dataset.i; on = on === i ? -1 : i;
+    read.innerHTML = on < 0 ? home : `${days[i].full} · ${L.fmtDist(days[i].distanceM, u)}<small>${L.unitDist(u)}</small>`;
+  }));
+}
 async function addSample() {
   const r = L.sampleRide(Date.now() - 3600e3, defaultVehicle()?.id ?? null);
   await saveRide(r); toast('Sample ride added'); render();
 }
 
 function recView() {
-  const u = S.units;
+  const u = S.units, veh = defaultVehicle();
   if (!rec) {
-    return `<h1>Record</h1>
-    <div class="panel" style="margin-top:12px">
-      <div class="label">Vehicle</div>
-      <div style="margin-top:6px">${L.esc(vehicleName(defaultVehicle()))}${defaultVehicle() ? '' : ' <a class="link" href="#/garage">Add one</a>'}</div>
-    </div>
-    <button class="btn primary block rec-big" id="start" style="margin-top:12px">● Start ride</button>
-    <p class="hint"><b>Keep this screen on</b> and the app open while riding. A phone browser stops tracking when the screen locks.<br>
-    Mount the phone and use a power bank for long rides.<br>
-    ${S.gps === 'denied' ? '<b>Location is blocked.</b> Allow it in your browser or site settings, then try again.' : 'Location is asked for the first time you start.'}</p>`;
+    return `<div class="rec-idle">
+      <div class="eyebrow">Ready to ride</div>
+      <a class="chipbtn" href="#/garage" style="margin-top:16px"><span class="dot ${veh ? 'on' : ''}"></span>${veh ? L.esc(vehicleName(veh)) : 'Add a vehicle'}</a>
+      <button class="start" id="start" aria-label="Start ride">START</button>
+      <p class="hint"><b>Keep this screen on</b> and the app open while riding. A phone browser stops tracking when the screen locks. Mount the phone and use a power bank for long rides.${S.gps === 'denied' ? '<br><br><b>Location is blocked.</b> Allow it in your browser or site settings, then try again.' : ''}</p>
+    </div>`;
   }
   return `<div id="live">
-    <div class="rec-time num" id="l-clock">00:00:00</div>
-    <div class="grid">
-      <div class="cell hero" style="grid-column:1/-1"><div class="label">Distance</div><div class="v"><span id="l-dist">0.00</span><small>${L.unitDist(u)}</small></div></div>
-      <div class="cell"><div class="label">Speed</div><div class="v"><span id="l-cur">0.0</span><small>${L.unitSpeed(u)}</small></div></div>
-      <div class="cell"><div class="label">Average</div><div class="v"><span id="l-avg">0.0</span><small>${L.unitSpeed(u)}</small></div></div>
-      <div class="cell"><div class="label">Top</div><div class="v"><span id="l-top">0.0</span><small>${L.unitSpeed(u)}</small></div></div>
-      <div class="cell"><div class="label">Climb</div><div class="v"><span id="l-elev">0</span><small>m</small></div></div>
-      <div class="cell"><div class="label">Moving</div><div class="v" id="l-move">0:00</div></div>
-      <div class="cell"><div class="label">Stopped</div><div class="v" id="l-stop">0:00</div></div>
-    </div>
-    <div class="row"><button class="btn" id="pause">${rec.paused ? '▶ Resume' : '❚❚ Pause'}</button><button class="btn danger" id="stop">■ Stop</button></div>
-    <p class="hint" id="l-fix"></p>
+    <div class="live-top"><span class="dot ${rec.paused ? '' : 'rec'}"></span><span class="eyebrow">${rec.paused ? 'Paused' : 'Recording'}</span></div>
+    <div class="clock num" id="l-clock">00:00:00</div>
+    <div class="live-dist"><span class="big" id="l-dist">0.00</span><span class="unit">${L.unitDist(u)}</span></div>
+    <div class="live-speed"><span class="num" id="l-cur">0.0</span><span class="unit">${L.unitSpeed(u)}</span></div>
+    <div class="stats">${stat('Average', `<span id="l-avg">0.0</span><small>${L.unitSpeed(u)}</small>`)}${stat('Top', `<span id="l-top">0.0</span><small>${L.unitSpeed(u)}</small>`)}${stat('Climb', '<span id="l-elev">0</span><small>m</small>')}</div>
+    <div class="stats two">${stat('Moving', '<span id="l-move">0:00</span>')}${stat('Stopped', '<span id="l-stop">0:00</span>')}</div>
+    <div class="controls"><button class="btn" id="pause">${rec.paused ? 'Resume' : 'Pause'}</button><button class="btn danger" id="stop">Stop</button></div>
+    <p class="hint" id="l-fix" style="margin-top:16px;text-align:center"></p>
   </div>`;
 }
 async function bindRec() {
@@ -343,8 +374,8 @@ async function bindRec() {
     const draft = await DB.getMeta('draft', null);
     if (draft?.points?.length > 1 && !$('#draft')) {
       const box = document.createElement('div');
-      box.id = 'draft'; box.className = 'panel'; box.style.marginTop = '12px';
-      box.innerHTML = `<div class="label">Unfinished ride found</div><div class="row"><button class="btn primary" data-a="save">Save it</button><button class="btn danger" data-a="drop">Discard</button></div>`;
+      box.id = 'draft'; box.className = 'card'; box.style.cssText = 'padding:16px;width:100%;margin-top:16px;text-align:left';
+      box.innerHTML = `<div class="eyebrow">Unfinished ride found</div><div class="row"><button class="btn primary" data-a="save">Save it</button><button class="btn danger" data-a="drop">Discard</button></div>`;
       $('#start')?.before(box);
       box.addEventListener('click', async e => {
         const a = e.target.dataset.a; if (!a) return;
@@ -357,23 +388,20 @@ async function bindRec() {
 
 function rideView(id) {
   const r = S.rides.find(x => x.id === id);
-  if (!r) return `<div class="empty">Ride not found. <a class="link" href="#/">Back to logbook</a></div>`;
-  const u = S.units, v = vehicleById(r.vehicleId);
-  return `<div class="pm"><a class="link" href="#/">← Logbook</a><span class="label">${L.fmtDate(r.startedAt)} · ${L.fmtTime(r.startedAt)}</span></div>
-  <h1 style="margin:8px 0 12px">${L.esc(r.name)}</h1>
+  if (!r) return `<div class="empty">Ride not found.<div class="row"><a class="btn" href="#/">Back to logbook</a></div></div>`;
+  const u = S.units;
+  return `<a class="back" href="#/">← Logbook</a>
+  <h1>${L.esc(r.name)}</h1>
+  <div class="sub">${L.fmtShort(r.startedAt)} · ${L.fmtTime(r.startedAt)} to ${L.fmtTime(r.endedAt)}</div>
   ${traceSvg(r.points)}
-  <div class="grid" style="margin-top:12px">
-    <div class="cell hero" style="grid-column:1/-1"><div class="label">Distance</div><div class="v">${L.fmtDist(r.distanceM, u)}<small>${L.unitDist(u)}</small></div></div>
-    <div class="cell"><div class="label">Moving</div><div class="v">${L.fmtDur(r.movingTimeS)}</div></div>
-    <div class="cell"><div class="label">Stopped</div><div class="v">${L.fmtDur(r.stoppedTimeS)}</div></div>
-    <div class="cell"><div class="label">Average</div><div class="v">${L.fmtSpeed(r.avgSpeedMs, u)}<small>${L.unitSpeed(u)}</small></div></div>
-    <div class="cell"><div class="label">Top</div><div class="v">${L.fmtSpeed(r.topSpeedMs, u)}<small>${L.unitSpeed(u)}</small></div></div>
-    <div class="cell" style="grid-column:1/-1"><div class="label">Climb</div><div class="v">${Math.round(r.elevationGainM)}<small>m</small></div></div>
-  </div>
-  <label class="f"><span class="label">Vehicle</span>
-    <select id="veh"><option value="">No vehicle</option>${S.vehicles.map(x => `<option value="${x.id}" ${x.id === r.vehicleId ? 'selected' : ''}>${L.esc(vehicleName(x))}</option>`).join('')}</select></label>
-  <div class="row"><button class="btn primary" id="card">Share card</button><button class="btn" id="gpx">GPX</button></div>
-  <div class="row"><button class="btn" id="rename">Rename</button><button class="btn" id="merge">Merge</button><button class="btn danger" id="delete">Delete</button></div>`;
+  <section class="hero" style="padding-top:22px"><div class="eyebrow">Distance</div><div class="big">${L.fmtDist(r.distanceM, u)}<span class="unit">${L.unitDist(u)}</span></div></section>
+  <div class="stats">${stat('Moving', L.fmtDur(r.movingTimeS))}${stat('Average', `${L.fmtSpeed(r.avgSpeedMs, u)}<small>${L.unitSpeed(u)}</small>`)}${stat('Top', `${L.fmtSpeed(r.topSpeedMs, u)}<small>${L.unitSpeed(u)}</small>`)}</div>
+  <div class="stats two">${stat('Stopped', L.fmtDur(r.stoppedTimeS))}${stat('Climb', `${Math.round(r.elevationGainM)}<small>m</small>`)}</div>
+  ${profileSvg(r)}
+  <div class="select has-label"><span class="eyebrow">Vehicle</span>
+    <select id="veh"><option value="">No vehicle</option>${S.vehicles.map(x => `<option value="${x.id}" ${x.id === r.vehicleId ? 'selected' : ''}>${L.esc(vehicleName(x))}</option>`).join('')}</select></div>
+  <div class="row"><button class="btn primary block" id="card">Share card</button></div>
+  <div class="row"><button class="btn small" id="gpx">GPX</button><button class="btn small" id="rename">Rename</button><button class="btn small" id="merge">Merge</button><button class="btn small danger" id="delete">Delete</button></div>`;
 }
 function bindRide(id) {
   const r = S.rides.find(x => x.id === id); if (!r) return;
@@ -417,11 +445,11 @@ function garageView() {
     const rs = S.rides.filter(r => r.vehicleId === v.id), dist = rs.reduce((s, r) => s + r.distanceM, 0);
     return `<div class="vehicle" data-id="${v.id}" role="button" tabindex="0">
       <div class="ph" style="${v.photo ? `background-image:url(${v.photo})` : ''}">${v.photo ? '' : v.type === 'car' ? 'CAR' : 'BIKE'}</div>
-      <div><div class="name" style="font-weight:600">${L.esc(vehicleName(v))}</div>
-        <div class="meta num muted" style="font-size:12px">${L.esc(v.year || '')} ${v.year ? '·' : ''} ${rs.length} rides · ${L.fmtDist(dist, u)} ${L.unitDist(u)}</div></div>
+      <div style="min-width:0"><div class="name">${L.esc(vehicleName(v))}</div>
+        <div class="meta">${v.year ? L.esc(v.year) + ' · ' : ''}${rs.length} ${rs.length === 1 ? 'ride' : 'rides'} · ${L.fmtDist(dist, u)} ${L.unitDist(u)}</div></div>
       ${v.isDefault ? '<span class="badge">Default</span>' : ''}</div>`;
   }).join('');
-  return `<div class="pm"><h1>Garage</h1><button class="btn primary" id="addveh" style="min-height:40px">+ Add</button></div>
+  return `<div class="titlebar"><h1>Garage</h1><button class="btn primary small" id="addveh">+ Add</button></div>
     ${S.vehicles.length ? `<div class="vehicles">${cards}</div>` : '<div class="empty">Add your bikes and cars. The default vehicle is attached to every new ride.</div>'}`;
 }
 function bindGarage() {
@@ -435,10 +463,10 @@ function bindGarage() {
 async function vehicleDialog(v) {
   const cur = v ? { ...v } : { id: L.uid(), type: 'bike', make: '', model: '', year: '', photo: '', isDefault: !S.vehicles.length, createdAt: Date.now() };
   await modal(`<h2>${v ? 'Edit vehicle' : 'Add vehicle'}</h2>
-    <div class="label">Type</div><div class="seg" id="type"><button data-t="bike">Bike</button><button data-t="car">Car</button></div>
-    <label class="f"><span class="label">Make</span><input type="text" id="make" value="${L.esc(cur.make)}" maxlength="30"></label>
-    <label class="f"><span class="label">Model</span><input type="text" id="model" value="${L.esc(cur.model)}" maxlength="30"></label>
-    <label class="f"><span class="label">Year</span><input type="number" id="year" value="${L.esc(cur.year)}" min="1900" max="2100" inputmode="numeric"></label>
+    <div class="eyebrow">Type</div><div class="seg full" id="type"><button data-t="bike">Bike</button><button data-t="car">Car</button></div>
+    <label class="f"><span>Make</span><input type="text" id="make" value="${L.esc(cur.make)}" maxlength="30"></label>
+    <label class="f"><span>Model</span><input type="text" id="model" value="${L.esc(cur.model)}" maxlength="30"></label>
+    <label class="f"><span>Year</span><input type="number" id="year" value="${L.esc(cur.year)}" min="1900" max="2100" inputmode="numeric"></label>
     <div class="row"><label class="btn" style="cursor:pointer">${'Photo'}<input type="file" id="photo" accept="image/*" hidden></label><label class="btn" style="cursor:pointer"><input type="checkbox" id="def" ${cur.isDefault ? 'checked' : ''} style="margin-right:8px">Default</label></div>
     <div class="row">${v ? '<button class="btn danger" id="rm">Delete</button>' : ''}<button class="btn ghost" data-close>Cancel</button><button class="btn primary" id="save">Save</button></div>`,
     d => {
@@ -465,10 +493,10 @@ async function vehicleDialog(v) {
 
 function cardsView() {
   const { y, m } = S.cardMonth, rs = L.ridesInMonth(S.rides, y, m), ok = rs.length >= L.POSTCARD_MIN;
-  return `<h1>Postcards</h1>
-  <div class="pm panel" style="margin-top:12px"><button class="btn" id="prev" aria-label="Previous month">←</button><div class="num" style="font-size:18px;letter-spacing:.1em">${L.monthName(m)} ${y}</div><button class="btn" id="next" aria-label="Next month">→</button></div>
-  ${ok ? `<canvas id="pc" style="width:100%;height:auto;border:1px solid var(--line);margin-top:12px;display:block"></canvas><div class="row"><button class="btn primary" id="share">Share / save</button></div>`
-       : `<div class="empty"><div class="num" style="font-size:28px;color:var(--blue-hi)">${rs.length} / ${L.POSTCARD_MIN}</div>Make ${L.POSTCARD_MIN} rides in a month to unlock its postcard.</div>`}`;
+  return `<h1>Postcards</h1><div class="sub">A shareable summary of the month, unlocked at ${L.POSTCARD_MIN} rides.</div>
+  <div class="monthbar"><button id="prev" aria-label="Previous month">‹</button><div class="m">${L.monthName(m)} ${y}</div><button id="next" aria-label="Next month">›</button></div>
+  ${ok ? `<canvas id="pc" class="cv"></canvas><div class="row"><button class="btn primary block" id="share">Share / save</button></div>`
+       : `<div class="empty"><div class="num" style="font-size:44px;color:var(--blue-hi)">${rs.length} / ${L.POSTCARD_MIN}</div><div style="margin-top:8px">Make ${L.POSTCARD_MIN} rides in a month to unlock its postcard.</div></div>`}`;
 }
 async function bindCards() {
   const { y, m } = S.cardMonth;
@@ -482,15 +510,21 @@ async function bindCards() {
 }
 
 function settingsView() {
-  return `<div class="pm"><a class="link" href="#/">← Back</a></div><h1 style="margin-top:8px">Settings</h1>
-  <div class="panel" style="margin-top:12px"><div class="label">Units</div>
-    <div class="seg" id="units"><button data-u="km" class="${S.units === 'km' ? 'on' : ''}">km</button><button data-u="mi" class="${S.units === 'mi' ? 'on' : ''}">mi</button></div></div>
-  <div class="panel"><div class="label">Backup</div>
-    <p class="muted" style="margin:8px 0 0">Rides live only on this phone. Export a backup now and then, especially on iPhone, where Safari can clear data for apps not opened for a long time.</p>
-    <div class="row"><button class="btn" id="export">Export backup</button><label class="btn" style="cursor:pointer">Import<input type="file" id="import" accept=".json,.gpx,application/json,application/gpx+xml" hidden></label></div></div>
-  <div class="panel"><div class="label">Data</div><div class="row"><button class="btn" id="sample">Add sample ride</button><button class="btn danger" id="wipe">Delete all data</button></div>
-    <p class="hint" id="store"></p></div>
-  <p class="hint">${APP} · all data stays on this device · no accounts, no tracking</p>`;
+  return `<h1>Settings</h1>
+  <div class="group"><div class="item"><span>Units</span><div class="seg" id="units"><button data-u="km" class="${S.units === 'km' ? 'on' : ''}">km</button><button data-u="mi" class="${S.units === 'mi' ? 'on' : ''}">mi</button></div></div></div>
+  <h2 class="section">Backup</h2>
+  <div class="group">
+    <button class="item" id="export"><span>Export backup</span><span class="chev">›</span></button>
+    <label class="item" style="cursor:pointer"><span>Import backup or GPX</span><span class="chev">›</span><input type="file" id="import" accept=".json,.gpx,application/json,application/gpx+xml" hidden></label>
+    <div class="note">Rides live only on this phone. Export a backup now and then, especially on iPhone, where Safari can clear data for apps not opened for a long time.</div>
+  </div>
+  <h2 class="section">Data</h2>
+  <div class="group">
+    <button class="item" id="sample"><span>Add sample ride</span><span class="chev">›</span></button>
+    <button class="item danger" id="wipe"><span>Delete all data</span></button>
+    <div class="note" id="store"></div>
+  </div>
+  <p class="hint" style="margin-top:28px;text-align:center">VEKTOR · all data stays on this device · no accounts, no tracking</p>`;
 }
 function bindSettings() {
   $('#units').addEventListener('click', async e => { const u = e.target.dataset.u; if (!u) return; S.units = u; await DB.setMeta('units', u); render(); });
@@ -535,16 +569,26 @@ function route() {
   if (a === 'rec') return { tab: 'rec', html: recView(), bind: bindRec };
   if (a === 'garage') return { tab: 'garage', html: garageView(), bind: bindGarage };
   if (a === 'cards') return { tab: 'cards', html: cardsView(), bind: bindCards };
-  if (a === 'settings') return { tab: 'log', html: settingsView(), bind: bindSettings };
+  if (a === 'settings') return { tab: 'settings', html: settingsView(), bind: bindSettings };
   return { tab: 'log', html: logbookView(), bind: bindLogbook };
 }
+const IC = {
+  log: '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
+  garage: '<svg viewBox="0 0 24 24"><circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l3.5-7.5h5L18 16M9.5 8.5 12.5 16M13.5 5.5h2.5"/></svg>',
+  cards: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="m4 15 4-4 4 4 3-3 5 5"/></svg>',
+  settings: '<svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>',
+  rec: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/></svg>',
+};
 function render() {
   const r = route();
-  const tabs = [['log', '#/', 'LOG'], ['rec', '#/rec', rec ? '● REC' : 'REC'], ['garage', '#/garage', 'GARAGE'], ['cards', '#/cards', 'CARDS']];
-  root.innerHTML = `<header class="top"><div class="brand">${APP.slice(0, -1)}<b>${APP.slice(-1)}</b></div>
-    <div class="status" id="status">${statusHtml()}</div><a class="link" href="#/settings">Settings</a></header>
+  const item = (k, href, label) => `<a href="${href}" class="${k === r.tab ? 'on' : ''}" ${k === r.tab ? 'aria-current="page"' : ''}>${IC[k]}<span>${label}</span></a>`;
+  root.innerHTML = `<header class="top"><div class="brand">${APP.slice(0, -1)}<b>${APP.slice(-1)}</b></div><div class="pill" id="status">${statusHtml()}</div></header>
     <main>${r.html}</main>
-    <nav class="tabs" aria-label="Main"><div>${tabs.map(([k, href, t]) => `<a href="${href}" class="${k === 'rec' ? 'rec ' : ''}${k === r.tab ? 'on' : ''}" ${k === r.tab ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</div></nav>`;
+    <nav class="tabs" aria-label="Main"><div class="bar">
+      ${item('log', '#/', 'Log')}${item('garage', '#/garage', 'Garage')}
+      <a href="#/rec" class="fab ${rec ? 'live' : ''} ${r.tab === 'rec' ? 'on' : ''}" aria-label="Record"><span class="circle">${IC.rec}</span><span class="lbl">${rec ? 'Live' : 'Record'}</span></a>
+      ${item('cards', '#/cards', 'Cards')}${item('settings', '#/settings', 'Settings')}
+    </div></nav>`;
   r.bind?.();
   window.scrollTo(0, 0);
 }
