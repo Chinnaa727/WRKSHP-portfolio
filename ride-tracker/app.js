@@ -183,6 +183,7 @@ async function resizePhoto(file, max = 480) {
 
 // ---------------------------------------------------------------- recording
 async function startRecording() {
+  markHint();
   if (!('geolocation' in navigator)) { S.gps = 'unsupported'; toast('This browser has no GPS support'); return render(); }
   const veh = defaultVehicle();
   rec = { points: [], startedAt: Date.now(), paused: false, pausedAt: 0, pausedTotal: 0, vehicleId: veh?.id ?? null, watchId: null, cur: 0, wake: null };
@@ -392,6 +393,8 @@ function updateDot() {
   const d = $('#brand-dot'); if (!d) return;
   d.className = 'dot ' + (rec && !rec.paused ? 'rec' : S.gps === 'locked' ? 'on' : '');
 }
+const hintSeen = () => { try { return localStorage.getItem('vektor-tip') === '1'; } catch { return false; } };
+const markHint = () => { try { localStorage.setItem('vektor-tip', '1'); } catch { /* ignore */ } };
 const stat = (label, v) => `<div class="stat"><div class="eyebrow">${label}</div><div class="v num">${v}</div></div>`;
 function locate(silent) {
   if (!('geolocation' in navigator)) return silent || toast('This browser has no GPS support');
@@ -409,18 +412,19 @@ function sketchSvg(points) {
   if (xy.length < 2) return '<svg viewBox="0 0 88 58" aria-hidden="true"></svg>';
   return `<svg viewBox="0 0 88 58" aria-hidden="true"><path d="${d}" fill="none" stroke="#3fb0dc" stroke-opacity=".3" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path class="core" pathLength="1" d="${d}" fill="none" stroke="#c4c4c4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
-const headRight = extra => `<div class="head-r">${extra || ''}<button class="avatar" id="avatar" aria-label="Settings">${L.esc(initials())}</button></div>`;
+const headRight = extra => `<div class="head-r">${extra || ''}</div>`;
+const gearBtn = `<button class="round-sm" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>`;
+const clearMap = () => { M.clearRoute(); M.clearAtlas(); };
 
 function ridesView() {
   const u = S.units, now = Date.now();
   const rows = S.rides.map((r, idx) => {
-    const v = vehicleById(r.vehicleId), sel = S.select.has(r.id);
+    const sel = S.select.has(r.id);
     return `<li style="--i:${Math.min(idx, 9)}"><a class="ride" style="--i:${Math.min(idx, 9)}" href="#/ride/${r.id}" data-id="${r.id}">${S.selecting ? `<span class="check ${sel ? 'on' : ''}"></span>` : ''}
       <div class="sketch">${sketchSvg(r.points)}</div>
       <div style="min-width:0"><div class="rd-title">${L.esc(L.rideDay(r.startedAt, now))}</div>
-        <div class="rd-time">${L.fmtClock12(r.startedAt)} – ${L.fmtClock12(r.endedAt)}</div>
-        <div class="rd-meta">${L.fmtDist(r.distanceM, u)} ${L.unitDist(u)} · ${L.fmtDur(r.movingTimeS)}${v ? ' · ' + L.esc(vehicleName(v)) : ''}</div></div>
-      <div class="rd-speed"><b>${Math.round(+L.fmtSpeed(r.topSpeedMs, u))}</b><span>${L.unitSpeed(u)}</span></div></a></li>`;
+        <div class="rd-time">${L.fmtClock12(r.startedAt)} – ${L.fmtClock12(r.endedAt)}</div></div>
+      <div class="rd-speed"><b>${L.fmtDist(r.distanceM, u)}</b><span>${L.unitDist(u)}</span></div></a></li>`;
   }).join('');
   const n = S.select.size;
   return `<div class="sheet-head"><h1>Rides</h1>${headRight(S.rides.length ? `<button class="chip ${S.selecting ? 'on' : ''}" id="selbtn">${S.selecting ? 'Done' : 'Select'}</button>` : '')}</div>
@@ -431,7 +435,6 @@ function ridesView() {
   ${S.selecting && n ? `<div class="actionbar"><button class="btn danger" id="del">Delete ${n}</button>${n === 2 ? '<button class="btn" id="mrg">Merge</button>' : ''}</div>` : ''}`;
 }
 function bindRides() {
-  $('#avatar')?.addEventListener('click', () => { location.hash = '#/settings'; });
   $('#sample')?.addEventListener('click', addSample);
   $('#selbtn')?.addEventListener('click', () => { S.selecting = !S.selecting; S.select.clear(); render(true); });
   root.querySelectorAll('.ride').forEach(a => a.addEventListener('click', e => {
@@ -456,34 +459,42 @@ function bindRides() {
 function rideView(r) {
   if (!r) return `<div class="sheet-head"><a class="back" href="#/">Rides</a></div><div class="empty">Ride not found.</div>`;
   const u = S.units;
-  return `<div class="sheet-head"><a class="back" href="#/">Rides</a><div class="head-r"><button class="chip" id="card">Share</button></div></div>
-  <h1 style="font-size:25.5px;margin:0;font-weight:700;letter-spacing:-.02em">${L.esc(r.name)}</h1>
+  return `<div class="sheet-head"><a class="back" href="#/">Rides</a><div class="head-r"><button class="chip" id="card">Share</button><button class="chip" id="menu" aria-label="More actions">•••</button></div></div>
+  <h1 style="font-size:25.5px;margin:0;font-weight:600;letter-spacing:-.02em">${L.esc(r.name)}</h1>
   <div class="sub">${L.esc(L.rideDay(r.startedAt))} · ${L.fmtClock12(r.startedAt)} – ${L.fmtClock12(r.endedAt)}</div>
-  <section class="hero" style="padding-top:14px"><div class="eyebrow">Distance</div><div class="big"><span data-count>${L.fmtDist(r.distanceM, u)}</span><span class="unit">${L.unitDist(u)}</span></div></section>
-  <div class="stats">${stat('Moving', L.fmtDur(r.movingTimeS))}${stat('Average', `${L.fmtSpeed(r.avgSpeedMs, u)}<small>${L.unitSpeed(u)}</small>`)}${stat('Top', `${L.fmtSpeed(r.topSpeedMs, u)}<small>${L.unitSpeed(u)}</small>`)}</div>
-  <div class="stats two">${stat('Stopped', L.fmtDur(r.stoppedTimeS))}${stat('Climb', `${Math.round(r.elevationGainM)}<small>m</small>`)}</div>
-  ${profileSvg(r)}
-  <div class="select"><span class="eyebrow">Vehicle</span>
-    <select id="veh"><option value="">No vehicle</option>${S.vehicles.map(x => `<option value="${x.id}" ${x.id === r.vehicleId ? 'selected' : ''}>${L.esc(vehicleName(x))}</option>`).join('')}</select></div>
-  <div class="row"><button class="btn small" id="gpx">GPX</button><button class="btn small" id="rename">Rename</button><button class="btn small" id="merge">Merge</button><button class="btn small danger" id="delete">Delete</button></div>`;
+  <section class="hero" style="padding-top:12px"><div class="big"><span data-count>${L.fmtDist(r.distanceM, u)}</span><span class="unit">${L.unitDist(u)}</span></div></section>
+  <div class="stats two">${stat('Time', L.fmtDur(r.movingTimeS))}${stat('Average', `${L.fmtSpeed(r.avgSpeedMs, u)}<small>${L.unitSpeed(u)}</small>`)}</div>
+  <details class="more"><summary class="item"><span>More details</span><span class="chev">›</span></summary>
+    <div class="more-body">
+      <div class="stats">${stat('Top', `${L.fmtSpeed(r.topSpeedMs, u)}<small>${L.unitSpeed(u)}</small>`)}${stat('Stopped', L.fmtDur(r.stoppedTimeS))}${stat('Climb', `${Math.round(r.elevationGainM)}<small>m</small>`)}</div>
+      ${profileSvg(r)}
+      <div class="select"><span class="eyebrow">Vehicle</span>
+        <select id="veh"><option value="">No vehicle</option>${S.vehicles.map(x => `<option value="${x.id}" ${x.id === r.vehicleId ? 'selected' : ''}>${L.esc(vehicleName(x))}</option>`).join('')}</select></div>
+    </div></details>`;
 }
 function bindRide(r) {
   if (!r) return;
-  $('#veh').addEventListener('change', async e => { r.vehicleId = e.target.value || null; await saveRide(r); toast('Vehicle updated'); });
-  $('#rename').addEventListener('click', async () => { const n = await askText('Rename ride', r.name); if (n) { r.name = n; await saveRide(r); render(true); } });
-  $('#gpx').addEventListener('click', () => download(new Blob([L.toGpx(r)], { type: 'application/gpx+xml' }), `${r.name.replace(/[^\w]+/g, '-')}.gpx`));
-  $('#delete').addEventListener('click', async () => {
-    if (!(await confirmBox('Delete this ride?', 'Delete', true))) return;
-    await DB.del('rides', r.id); S.rides = S.rides.filter(x => x.id !== r.id); location.hash = '#/';
-  });
-  $('#merge').addEventListener('click', async () => {
-    const others = S.rides.filter(x => x.id !== r.id);
-    if (!others.length) return toast('No other ride to merge with');
-    const pick = await choose('Merge with which ride?', others.map(o => ({ label: `${L.rideDay(o.startedAt)} · ${L.fmtDist(o.distanceM, S.units)} ${L.unitDist(S.units)}`, ride: o })));
-    if (!pick) return;
-    const m = L.mergeRides(r, pick.ride), gone = m.id === r.id ? pick.ride : r;
-    await saveRide(m); await DB.del('rides', gone.id); S.rides = S.rides.filter(x => x.id !== gone.id);
-    toast('Rides merged'); location.hash = `#/ride/${m.id}`; render();
+  const act = {
+    gpx: () => download(new Blob([L.toGpx(r)], { type: 'application/gpx+xml' }), `${r.name.replace(/[^\w]+/g, '-')}.gpx`),
+    rename: async () => { const n = await askText('Rename ride', r.name); if (n) { r.name = n; await saveRide(r); render(true); } },
+    merge: async () => {
+      const others = S.rides.filter(x => x.id !== r.id);
+      if (!others.length) return toast('No other ride to merge with');
+      const pick = await choose('Merge with which ride?', others.map(o => ({ label: `${L.rideDay(o.startedAt)} · ${L.fmtDist(o.distanceM, S.units)} ${L.unitDist(S.units)}`, ride: o })));
+      if (!pick) return;
+      const m = L.mergeRides(r, pick.ride), gone = m.id === r.id ? pick.ride : r;
+      await saveRide(m); await DB.del('rides', gone.id); S.rides = S.rides.filter(x => x.id !== gone.id);
+      toast('Rides merged'); location.hash = `#/ride/${m.id}`; render();
+    },
+    delete: async () => {
+      if (!(await confirmBox('Delete this ride?', 'Delete', true))) return;
+      await DB.del('rides', r.id); S.rides = S.rides.filter(x => x.id !== r.id); location.hash = '#/';
+    },
+  };
+  $('#veh')?.addEventListener('change', async e => { r.vehicleId = e.target.value || null; await saveRide(r); toast('Vehicle updated'); });
+  $('#menu').addEventListener('click', async () => {
+    const pick = await choose('Ride options', [{ label: 'Export GPX', k: 'gpx' }, { label: 'Rename', k: 'rename' }, { label: 'Merge with another ride', k: 'merge' }, { label: 'Delete ride', k: 'delete' }]);
+    if (pick) await act[pick.k]();
   });
   $('#card').addEventListener('click', () => openRideCard(r));
 }
@@ -495,7 +506,7 @@ function recView() {
     <div class="rec-idle">
       <a class="chipbtn" href="#/garage"><span class="dot ${veh ? 'on' : ''}"></span>${veh ? L.esc(vehicleName(veh)) : 'Add a vehicle'}</a>
       <button class="start" id="start" aria-label="Start ride">Start</button>
-      <p class="hint"><b>Keep this screen on</b> and the app open while riding. A phone browser stops tracking when the screen locks.${S.gps === 'denied' ? '<br><br><b>Location is blocked.</b> Allow it in your browser or site settings, then try again.' : ''}</p>
+      ${S.gps === 'denied' ? '<p class="hint"><b>Location is blocked.</b> Allow it in your browser or site settings, then try again.</p>' : hintSeen() ? '' : '<p class="hint"><b>Keep this screen on</b> and the app open while riding. A phone browser stops tracking when the screen locks.</p>'}
     </div>`;
   }
   return `<div id="live">
@@ -557,21 +568,21 @@ function statsView() {
   const reel = (d, i) => `<span class="reel" style="--d:${d};--i:${i}">${'0123456789'.split('').map(n => `<b>${n}</b>`).join('')}</span>`;
   const tiles = o.int.map((d, i) => `<span class="t ${i < o.lead ? 'lead' : ''}">${reel(d, i)}</span>`).join('') + '<span class="pt">.</span>' + `<span class="t dec">${reel(o.dec, 6)}</span>`;
   const { y, m } = S.cardMonth, n = L.ridesInMonth(S.rides, y, m).length;
-  return `<div class="sheet-head"><h1>Stats</h1>${headRight()}</div>
+  return `<div class="sheet-head"><h1>Stats</h1>${headRight(gearBtn)}</div>
   <div class="atlas">${since}</div>
-  <h2 class="atlas-title">Logbook</h2>
   <div class="odo" role="img" aria-label="Total distance ${L.fmtDist(t.distanceM, u)} ${L.unitDist(u)}">${tiles}</div>
   <div class="odo-foot"><span>${L.unitDist(u)}</span><span>${t.aroundWorld.toFixed(1)}× around the world</span></div>
-  <div class="kv"><div><b>${t.count}</b><span>Rides</span></div><div><b>${L.fmtClock(t.movingTimeS)}</b><span>Moving time</span></div></div>
   ${weekChart()}
-  <div class="duo">
-    <div class="card"><div class="eyebrow">Longest</div><div class="v">${t.longest ? L.fmtDist(t.longest.distanceM, u) : '–'}<small>${L.unitDist(u)}</small></div></div>
-    <div class="card"><div class="eyebrow">Fastest</div><div class="v">${t.fastest ? L.fmtSpeed(t.fastest.topSpeedMs, u) : '–'}<small>${L.unitSpeed(u)}</small></div></div>
-  </div>
-  <div class="group"><a class="item" href="#/cards"><span>Monthly postcard<br><span class="muted" style="font-size:11px">${L.monthShort(m)} ${y} · ${n} of ${L.POSTCARD_MIN} rides</span></span><span class="chev">›</span></a></div>`;
+  <div class="group">
+    <div class="item"><span>Rides</span><span class="val">${t.count}</span></div>
+    <div class="item"><span>Moving time</span><span class="val">${L.fmtClock(t.movingTimeS)}</span></div>
+    <div class="item"><span>Longest ride</span><span class="val">${t.longest ? L.fmtDist(t.longest.distanceM, u) + ' ' + L.unitDist(u) : '–'}</span></div>
+    <div class="item"><span>Fastest</span><span class="val">${t.fastest ? L.fmtSpeed(t.fastest.topSpeedMs, u) + ' ' + L.unitSpeed(u) : '–'}</span></div>
+    <a class="item" href="#/cards"><span>Monthly postcard</span><span class="val">${n} of ${L.POSTCARD_MIN} <span class="chev">›</span></span></a>
+  </div>`;
 }
 function bindStats() {
-  $('#avatar')?.addEventListener('click', () => { location.hash = '#/settings'; });
+  $('#gear')?.addEventListener('click', () => { location.hash = '#/settings'; });
   const read = $('#wk-read'); if (!read) return;
   const days = L.lastDays(S.rides, 7), u = S.units, total = days.reduce((a, d) => a + d.distanceM, 0);
   const home = `${L.fmtDist(total, u)}<small>${L.unitDist(u)}</small>`;
@@ -596,7 +607,6 @@ function garageView() {
     ${S.vehicles.length ? `<div class="vehicles">${cards}</div>` : '<div class="empty">Add your bikes and cars. The default vehicle is attached to every new ride.</div>'}`;
 }
 function bindGarage() {
-  $('#avatar')?.addEventListener('click', () => { location.hash = '#/settings'; });
   $('#addveh').addEventListener('click', () => vehicleDialog());
   root.querySelectorAll('.vehicle').forEach(el => {
     const open = () => vehicleDialog(vehicleById(el.dataset.id));
@@ -608,7 +618,7 @@ function bindGarage() {
 function cardsView() {
   const { y, m } = S.cardMonth, rs = L.ridesInMonth(S.rides, y, m), ok = rs.length >= L.POSTCARD_MIN;
   return `<div class="sheet-head"><a class="back" href="#/stats">Stats</a></div>
-  <h1 style="font-size:25.5px;margin:0;font-weight:700;letter-spacing:-.02em">Postcards</h1><div class="sub">A shareable summary of the month, unlocked at ${L.POSTCARD_MIN} rides.</div>
+  <h1 style="font-size:25.5px;margin:0;font-weight:600;letter-spacing:-.02em">Postcards</h1><div class="sub">A shareable summary of the month, unlocked at ${L.POSTCARD_MIN} rides.</div>
   <div class="monthbar" style="margin-top:16px"><button id="prev" aria-label="Previous month">‹</button><div class="m">${L.monthShort(m)} ${y}</div><button id="next" aria-label="Next month">›</button></div>
   ${ok ? `<canvas id="pc" class="cv"></canvas><div class="row"><button class="btn primary block" id="share">Share / save</button></div>`
        : `<div class="empty" style="margin-top:16px"><div class="num" style="font-size:37.5px;color:var(--blue-hi)">${rs.length} / ${L.POSTCARD_MIN}</div><div style="margin-top:8px">Make ${L.POSTCARD_MIN} rides in a month to unlock its postcard.</div></div>`}`;
@@ -626,9 +636,8 @@ async function bindCards() {
 
 function settingsView() {
   return `<div class="sheet-head"><a class="back" href="#/">Rides</a></div>
-  <h1 style="font-size:25.5px;margin:0;font-weight:700;letter-spacing:-.02em">Settings</h1>
+  <h1 style="font-size:25.5px;margin:0;font-weight:600;letter-spacing:-.02em">Settings</h1>
   <div class="group">
-    <label class="item"><span>Your name</span><input type="text" id="name" value="${L.esc(S.name)}" placeholder="Optional" maxlength="30" autocomplete="off"></label>
     <div class="item"><span>Units</span><div class="seg" id="units"><button data-u="km" class="${S.units === 'km' ? 'on' : ''}">km</button><button data-u="mi" class="${S.units === 'mi' ? 'on' : ''}">mi</button></div></div>
     <div class="item"><span>Map</span><div class="seg" id="mapstyle">${Object.entries(M.STYLES).map(([k, v]) => `<button data-s="${k}" class="${S.mapStyle === k ? 'on' : ''}">${v.label}</button>`).join('')}</div></div>
   </div>
@@ -647,7 +656,6 @@ function settingsView() {
   <p class="hint" style="margin-top:26px;text-align:center">VEKTOR · rides never leave this device · no accounts, no tracking.<br>Map © OpenStreetMap contributors. Viewing the map loads tiles from OpenStreetMap; satellite is Esri imagery.</p>`;
 }
 function bindSettings() {
-  $('#name').addEventListener('change', async e => { S.name = e.target.value.trim(); await DB.setMeta('name', S.name); toast('Saved'); });
   $('#units').addEventListener('click', async e => { const u = e.target.dataset.u; if (!u) return; S.units = u; await DB.setMeta('units', u); render(true); });
   $('#mapstyle').addEventListener('click', async e => { const s = e.target.dataset.s; if (!s) return; S.mapStyle = s; M.setStyle(s); await DB.setMeta('mapStyle', s); render(true); });
   $('#sample').addEventListener('click', addSample);
@@ -673,11 +681,11 @@ function route() {
   const [, a, b] = h.split('/');
   if (a === 'ride') { const r = S.rides.find(x => x.id === b); return { key: 'ride', tab: 'rides', html: rideView(r), bind: () => bindRide(r), map: () => { M.clearAtlas(); if (r) M.showRide(r.points); }, snap: 'mid' }; }
   if (a === 'rec') return { key: 'rec', tab: '', rec: true, html: recView(), bind: bindRec, map: () => { M.clearAtlas(); if (!rec) M.clearRoute(); }, snap: rec ? 'mid' : 'full' };
-  if (a === 'garage') return { key: 'garage', tab: 'garage', html: garageView(), bind: bindGarage, map: atlasMap, snap: 'mid' };
+  if (a === 'garage') return { key: 'garage', tab: 'garage', html: garageView(), bind: bindGarage, map: clearMap, snap: 'mid' };
   if (a === 'stats') return { key: 'stats', tab: 'stats', html: statsView(), bind: bindStats, map: atlasMap, snap: 'mid' };
-  if (a === 'cards') return { key: 'cards', tab: 'stats', html: cardsView(), bind: bindCards, map: atlasMap, snap: 'mid' };
-  if (a === 'settings') return { key: 'settings', tab: '', html: settingsView(), bind: bindSettings, map: atlasMap, snap: 'mid' };
-  return { key: 'rides', tab: 'rides', html: ridesView(), bind: bindRides, map: atlasMap, snap: 'mid' };
+  if (a === 'cards') return { key: 'cards', tab: 'stats', html: cardsView(), bind: bindCards, map: clearMap, snap: 'mid' };
+  if (a === 'settings') return { key: 'settings', tab: '', html: settingsView(), bind: bindSettings, map: clearMap, snap: 'mid' };
+  return { key: 'rides', tab: 'rides', html: ridesView(), bind: bindRides, map: clearMap, snap: 'mid' };
 }
 function render(keep = false) {
   const y = root.scrollTop;
@@ -701,10 +709,6 @@ function render(keep = false) {
   const last = S.rides[0];
   M.init($('#map'), S.mapStyle, last ? [last.points[0].lat, last.points[0].lon] : undefined, last ? 12 : undefined);
   setSnap('mid', false);
-  $('#btn-layers').addEventListener('click', async () => {
-    const keys = Object.keys(M.STYLES); S.mapStyle = keys[(keys.indexOf(S.mapStyle) + 1) % keys.length];
-    M.setStyle(S.mapStyle); await DB.setMeta('mapStyle', S.mapStyle); toast(`Map: ${M.STYLES[S.mapStyle].label}`, 1400);
-  });
   $('#btn-locate').addEventListener('click', () => locate(false));
   window.addEventListener('hashchange', () => { S.selecting = false; S.select.clear(); render(); });
   window.addEventListener('resize', () => { setSnap(snap, false); M.resize(); });
