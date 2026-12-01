@@ -10,15 +10,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#0d0d0d; --panel:#171717; --line:#2a2a2a; --text:#f2f2f2; --muted:#9a9a9a;
-  --accent:#ff6100; --accent-ink:#0d0d0d;
+  --bg:#f5f7fb; --panel:#ffffff; --line:#dde3ee; --text:#0b1b3a; --muted:#5a6785;
+  --accent:#1d4ed8; --accent-ink:#ffffff; --navy:#0b1b3a;
   --display:"Barlow Condensed",Impact,sans-serif; --body:Inter,system-ui,sans-serif;
-}
-:root[data-theme="light"]{
-  --bg:#f6f4f1; --panel:#fff; --line:#e3ded8; --text:#141414; --muted:#6b6b6b;
-}
-@media (prefers-color-scheme: light){
-  :root:not([data-theme="dark"]){--bg:#f6f4f1; --panel:#fff; --line:#e3ded8; --text:#141414; --muted:#6b6b6b;}
 }
 *{box-sizing:border-box;margin:0}
 html{scroll-behavior:smooth}
@@ -36,13 +30,14 @@ nav{display:flex;gap:24px;align-items:center;font-size:.92rem;font-weight:500}
 nav a:hover{color:var(--accent)}
 .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:999px;font-weight:600;font-size:.95rem;border:1px solid transparent;cursor:pointer;transition:transform .15s}
 .btn:hover{transform:translateY(-2px)}
-.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.primary{background:var(--navy);color:#fff}
+.btn.primary:hover{background:var(--accent)}
 .btn.ghost{border-color:var(--line);background:transparent;color:var(--text)}
 @media(max-width:760px){nav a:not(.btn){display:none}}
 
 /* hero */
 .hero{position:relative;overflow:hidden;padding:88px 0 72px;
-  background:radial-gradient(900px 400px at 85% 0%,color-mix(in srgb,var(--accent) 28%,transparent),transparent 70%)}
+  background:radial-gradient(900px 420px at 85% 0%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 70%)}
 .eyebrow{color:var(--accent);font-weight:600;font-size:.85rem;letter-spacing:.14em;text-transform:uppercase;margin-bottom:16px}
 .hero h1{font-size:clamp(3.2rem,11vw,7.5rem);font-weight:800;max-width:11ch}
 .hero h1 em{font-style:normal;color:var(--accent)}
@@ -69,7 +64,7 @@ section{padding:72px 0}
 .brands{background:var(--panel);border-block:1px solid var(--line)}
 .chips{display:flex;flex-wrap:wrap;gap:10px}
 .chip{padding:10px 18px;border:1px solid var(--line);border-radius:999px;font-family:var(--display);font-size:1.2rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--bg);transition:.2s}
-.chip:hover{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.chip:hover{background:var(--navy);color:#fff;border-color:var(--navy)}
 
 /* why */
 .why{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}
@@ -91,7 +86,7 @@ section{padding:72px 0}
 footer{border-top:1px solid var(--line);padding:32px 0;color:var(--muted);font-size:.88rem}
 footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
 
-.wa{position:fixed;right:16px;bottom:16px;z-index:20;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.wa{background:#16a34a!important;color:#fff!important;position:fixed;right:16px;bottom:16px;z-index:20;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
