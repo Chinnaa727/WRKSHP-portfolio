@@ -62,9 +62,12 @@ section{padding:72px 0}
 
 /* brands */
 .brands{background:var(--panel);border-block:1px solid var(--line)}
-.chips{display:flex;flex-wrap:wrap;gap:10px}
-.chip{padding:10px 18px;border:1px solid var(--line);border-radius:999px;font-family:var(--display);font-size:1.2rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--bg);transition:.2s}
-.chip:hover{background:var(--navy);color:#fff;border-color:var(--navy)}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.chip{display:flex;flex-direction:column;align-items:center;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;transition:.2s}
+.chip img{width:100%;aspect-ratio:4/3;object-fit:contain;mix-blend-mode:multiply}
+.chip span{font-family:var(--display);font-size:1.05rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-top:4px}
+.chip.dark{background:#0b1b3a}.chip.dark img{mix-blend-mode:normal}.chip.dark span{color:#fff}
+.chip:hover{border-color:var(--accent);transform:translateY(-4px);box-shadow:0 10px 24px rgba(11,27,58,.12)}
 
 /* why */
 .why{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}
@@ -183,11 +186,11 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
 <script>
 const base="https://www.theridersden.in";
 const cats=[["Helmets","🪖","/helmets/cid-102562725-102742407"],["Riding Jackets","🧥","/riding-jackets/cid-102562728-102636932"],["Riding Gloves","🧤","/riding-gloves/cid-102562727-102635696"],["Riding Pants","👖","/riding-pants/cid-102562726-102638821"],["Riding Boots","🥾","/boots/cid-102562729-102639132"],["Luggage","🎒","/luggage/cid-102562721-102562750"],["Protective Gear","🛡️","/protective-gear/cid-102639459-102652707"],["Accessories","🔧","/accessories/cid-102562730-102657047"],["Bike Spares","⚙️","/bike-spares/cid-102657110-102657111"],["Communication Devices","🎧","/communication-devices/cid-115129363-115129387"],["Helmet Spares","🔩","/spares/cid-102563027-126696825"]];
-const brands=["Axor","Bobo","Cramster","Forma","KYT","LS2","Magsol","Mototech","Race Dynamics","Raida","Rynox","SMK","Steelbird","Studds","Tecza","Vega","Viaterra","Bluarmor","Maddog"];
+const brands=[["Axor","axor.png"],["Bobo","bobo.jpg"],["Cramster","cramster.png"],["Forma","forma.jpg"],["KYT","kyt.jpg"],["LS2","ls2.png"],["Magsol","magsol.png"],["Mototech","mototech.jpg"],["Race Dynamics","race-dynamics.png"],["Raida","raida.png"],["Rynox","rynox.png"],["SMK","smk.png"],["Steelbird","steelbird.png"],["Studds","studds.png"],["Tecza","tecza.png"],["Vega","vega.jpg"],["Viaterra","viaterra.jpg"],["Bluarmor","bluarmor.png"],["Maddog","maddog.png"]];
 document.getElementById("cats").innerHTML=cats.map(([n,i,u])=>
   `<a class="cat" href="${base+u}" target="_blank" rel="noopener"><span class="ico">${i}</span><div><h3>${n}</h3><small>View range →</small></div></a>`).join("");
-document.getElementById("chips").innerHTML=brands.map(b=>
-  `<a class="chip" href="https://api.whatsapp.com/send?phone=919284366649&text=${encodeURIComponent("Hi, do you have "+b+" in stock?")}" target="_blank" rel="noopener">${b}</a>`).join("");
+document.getElementById("chips").innerHTML=brands.map(([b,f])=>
+  `<a class="chip${b==="Maddog"?" dark":""}" href="https://api.whatsapp.com/send?phone=919284366649&text=${encodeURIComponent("Hi, do you have "+b+" in stock?")}" target="_blank" rel="noopener"><img src="brands/${f}" alt="${b} logo" loading="lazy"><span>${b}</span></a>`).join("");
 </script>
 </body>
 </html>
