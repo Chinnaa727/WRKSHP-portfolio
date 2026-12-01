@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Riders Den — Riding Gear Store, Pune</title>
+<meta name="description" content="Helmets, jackets, gloves, boots, luggage and protective gear from top brands. Visit us at NIBM–Kondhwa Khurd, Pune, or order on WhatsApp.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0d0d; --panel:#171717; --line:#2a2a2a; --text:#f2f2f2; --muted:#9a9a9a;
+  --accent:#ff6100; --accent-ink:#0d0d0d;
+  --display:"Barlow Condensed",Impact,sans-serif; --body:Inter,system-ui,sans-serif;
+}
+:root[data-theme="light"]{
+  --bg:#f6f4f1; --panel:#fff; --line:#e3ded8; --text:#141414; --muted:#6b6b6b;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){--bg:#f6f4f1; --panel:#fff; --line:#e3ded8; --text:#141414; --muted:#6b6b6b;}
+}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font:16px/1.6 var(--body);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+h1,h2,h3{font-family:var(--display);text-transform:uppercase;line-height:1;letter-spacing:.01em}
+
+/* header */
+header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;justify-content:space-between;height:64px}
+.logo{font-family:var(--display);font-weight:800;font-size:1.6rem;text-transform:uppercase}
+.logo b{color:var(--accent)}
+nav{display:flex;gap:24px;align-items:center;font-size:.92rem;font-weight:500}
+nav a:hover{color:var(--accent)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:999px;font-weight:600;font-size:.95rem;border:1px solid transparent;cursor:pointer;transition:transform .15s}
+.btn:hover{transform:translateY(-2px)}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{border-color:var(--line);background:transparent;color:var(--text)}
+@media(max-width:760px){nav a:not(.btn){display:none}}
+
+/* hero */
+.hero{position:relative;overflow:hidden;padding:88px 0 72px;
+  background:radial-gradient(900px 400px at 85% 0%,color-mix(in srgb,var(--accent) 28%,transparent),transparent 70%)}
+.eyebrow{color:var(--accent);font-weight:600;font-size:.85rem;letter-spacing:.14em;text-transform:uppercase;margin-bottom:16px}
+.hero h1{font-size:clamp(3.2rem,11vw,7.5rem);font-weight:800;max-width:11ch}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero p{max-width:46ch;color:var(--muted);margin:24px 0 32px;font-size:1.1rem}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.stats{display:flex;gap:40px;margin-top:56px;flex-wrap:wrap}
+.stats div{font-family:var(--display);font-size:2.4rem;font-weight:700}
+.stats span{display:block;font:500 .8rem var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+
+section{padding:72px 0}
+.head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:32px;flex-wrap:wrap}
+.head h2{font-size:clamp(2.2rem,5vw,3.4rem)}
+.head p{color:var(--muted);max-width:40ch}
+
+/* categories */
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.cat{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;min-height:150px;display:flex;flex-direction:column;justify-content:space-between;transition:.2s}
+.cat:hover{border-color:var(--accent);transform:translateY(-4px)}
+.cat .ico{font-size:2rem}
+.cat h3{font-size:1.5rem;font-weight:700}
+.cat small{color:var(--muted)}
+
+/* brands */
+.brands{background:var(--panel);border-block:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{padding:10px 18px;border:1px solid var(--line);border-radius:999px;font-family:var(--display);font-size:1.2rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--bg);transition:.2s}
+.chip:hover{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+
+/* why */
+.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}
+.why div{border-left:3px solid var(--accent);padding:4px 0 4px 18px}
+.why h3{font-size:1.5rem;margin-bottom:6px}
+.why p{color:var(--muted);font-size:.95rem}
+
+/* visit */
+.visit{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:stretch}
+@media(max-width:760px){.visit{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:32px}
+.card h3{font-size:2rem;margin-bottom:16px}
+.card p,.card li{color:var(--muted);margin-bottom:10px;list-style:none}
+.card a.l{color:var(--text);font-weight:600}
+.card a.l:hover{color:var(--accent)}
+.map{border-radius:20px;overflow:hidden;border:1px solid var(--line);min-height:320px}
+.map iframe{width:100%;height:100%;min-height:320px;border:0}
+
+footer{border-top:1px solid var(--line);padding:32px 0;color:var(--muted);font-size:.88rem}
+footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+
+.wa{position:fixed;right:16px;bottom:16px;z-index:20;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="logo" href="#top">The Riders <b>Den</b></a>
+    <nav>
+      <a href="#shop">Shop</a>
+      <a href="#brands">Brands</a>
+      <a href="#why">Why us</a>
+      <a href="#visit">Visit</a>
+      <a class="btn primary" href="tel:+919890203645">Call now</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Riding gear store · Pune</p>
+      <h1>Gear up. <em>Ride</em> safe.</h1>
+      <p>Helmets, jackets, gloves, boots and protective gear from the brands riders trust — try it on in store at NIBM–Kondhwa Khurd or order on WhatsApp.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://api.whatsapp.com/send?phone=919284366649" target="_blank" rel="noopener">Order on WhatsApp</a>
+        <a class="btn ghost" href="#shop">Browse categories</a>
+      </div>
+      <div class="stats">
+        <div>11<span>Categories</span></div>
+        <div>20+<span>Top brands</span></div>
+        <div>Pune<span>Try before you buy</span></div>
+      </div>
+    </div>
+  </div>
+
+  <section id="shop">
+    <div class="wrap">
+      <div class="head"><h2>Shop by category</h2><p>Everything from your first helmet to a full touring setup.</p></div>
+      <div class="cats" id="cats"></div>
+    </div>
+  </section>
+
+  <section id="brands" class="brands">
+    <div class="wrap">
+      <div class="head"><h2>Brands we stock</h2><p>Tap a brand to ask about what's in store.</p></div>
+      <div class="chips" id="chips"></div>
+    </div>
+  </section>
+
+  <section id="why">
+    <div class="wrap">
+      <div class="head"><h2>Why The Riders Den</h2></div>
+      <div class="why">
+        <div><h3>Try before you buy</h3><p>Get the right fit for helmets, jackets and pants in person.</p></div>
+        <div><h3>Trusted brands</h3><p>LS2, Rynox, Steelbird, Vega, Studds, SMK, KYT and more.</p></div>
+        <div><h3>Ride-ready advice</h3><p>Tell us your bike and budget, and we'll recommend the right gear.</p></div>
+        <div><h3>Easy ordering</h3><p>Message us on WhatsApp for availability, prices and quick replies.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="visit">
+    <div class="wrap visit">
+      <div class="card">
+        <h3>Visit the store</h3>
+        <p>Shop No 9, Sun Shree Woods Commercial Complex,<br>NIBM–Kondhwa Khurd, Pune, Maharashtra 411048</p>
+        <ul>
+          <li>Store: <a class="l" href="tel:+919890203645">+91 98902 03645</a></li>
+          <li>WhatsApp / Orders: <a class="l" href="tel:+919284366649">+91 92843 66649</a></li>
+          <li>Email: <a class="l" href="mailto:theridersden@gmail.com">theridersden@gmail.com</a></li>
+        </ul>
+        <div class="cta" style="margin-top:20px">
+          <a class="btn primary" href="https://api.whatsapp.com/send?phone=919284366649" target="_blank" rel="noopener">WhatsApp us</a>
+          <a class="btn ghost" href="https://www.google.com/maps/search/?api=1&query=The+Riders+Den+NIBM+Kondhwa+Khurd+Pune" target="_blank" rel="noopener">Get directions</a>
+        </div>
+      </div>
+      <div class="map">
+        <iframe title="Map" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+          src="https://www.google.com/maps?q=Sun+Shree+Woods+Commercial+Complex+Kondhwa+Khurd+Pune&output=embed"></iframe>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 The Riders Den. All rights reserved.</span>
+    <a href="https://www.theridersden.in/privacy">Privacy Policy</a>
+  </div>
+</footer>
+
+<a class="btn primary wa" href="https://api.whatsapp.com/send?phone=919284366649" target="_blank" rel="noopener">💬 WhatsApp</a>
+
+<script>
+const base="https://www.theridersden.in";
+const cats=[["Helmets","🪖","/helmets/cid-102562725-102742407"],["Riding Jackets","🧥","/riding-jackets/cid-102562728-102636932"],["Riding Gloves","🧤","/riding-gloves/cid-102562727-102635696"],["Riding Pants","👖","/riding-pants/cid-102562726-102638821"],["Riding Boots","🥾","/boots/cid-102562729-102639132"],["Luggage","🎒","/luggage/cid-102562721-102562750"],["Protective Gear","🛡️","/protective-gear/cid-102639459-102652707"],["Accessories","🔧","/accessories/cid-102562730-102657047"],["Bike Spares","⚙️","/bike-spares/cid-102657110-102657111"],["Communication Devices","🎧","/communication-devices/cid-115129363-115129387"],["Helmet Spares","🔩","/spares/cid-102563027-126696825"]];
+const brands=["Axor","Bobo","Cramster","Forma","KYT","LS2","Magsol","Mototech","Race Dynamics","Raida","Rynox","SMK","Steelbird","Studds","Tecza","Vega","Viaterra","Bluarmor","Maddog"];
+document.getElementById("cats").innerHTML=cats.map(([n,i,u])=>
+  `<a class="cat" href="${base+u}" target="_blank" rel="noopener"><span class="ico">${i}</span><div><h3>${n}</h3><small>View range →</small></div></a>`).join("");
+document.getElementById("chips").innerHTML=brands.map(b=>
+  `<a class="chip" href="https://api.whatsapp.com/send?phone=919284366649&text=${encodeURIComponent("Hi, do you have "+b+" in stock?")}" target="_blank" rel="noopener">${b}</a>`).join("");
+</script>
+</body>
+</html>
